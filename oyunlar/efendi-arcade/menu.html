@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Efendi Arcade</title>
+<style>
+/* Atari salonu: üstte neon tabela, altında kartuş dolabı gibi dizilmiş oyun kartları */
+@font-face{font-family:"Press Start 2P";src:url(fonts/PressStart2P-Regular.ttf) format("truetype");font-display:block}
+@font-face{font-family:"Pixelify Sans";src:url(fonts/PixelifySans.ttf) format("truetype");font-display:block}
+:root{
+  --ink:#0d0709;--ink2:#1a0d10;--border:#3a1a1e;--cream:#fff1d2;--fez:#c8322b;--fezd:#9e2420;--gold:#ffcf3a;--goldd:#c8962a;--teal:#5fd7ff;--dim:#a8958c;
+  --ps:"Press Start 2P",ui-monospace,monospace;--px:"Pixelify Sans",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--ink);color:var(--cream);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+body{font-family:var(--px);padding-top:env(safe-area-inset-top,0px);padding-bottom:max(16px,env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:radial-gradient(120% 70% at 50% -10%,#3a1020 0%,var(--ink) 60%) fixed var(--ink)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0 2px,rgba(0,0,0,.18) 2px 3px);z-index:5}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px 10px;max-width:1100px;margin:0 auto}
+.tabela{display:flex;align-items:center;gap:12px;min-width:0}
+.tabela canvas{width:44px;height:44px;image-rendering:pixelated;flex:none}
+h1{font-family:var(--ps);font-size:clamp(16px,3.4vw,28px);margin:0;letter-spacing:1px;color:var(--gold);
+  text-shadow:3px 3px 0 var(--fezd),0 0 18px rgba(255,207,58,.35);animation:neon 3.2s infinite steps(1)}
+@keyframes neon{0%,93%,100%{opacity:1}94%{opacity:.55}96%{opacity:1}97%{opacity:.7}}
+.alt{font-size:13px;color:var(--dim);margin-top:4px}
+.kontrol{display:flex;gap:8px;flex:none}
+.kontrol button{font-family:var(--ps);font-size:9px;color:var(--cream);background:var(--border);border:0;border-bottom:3px solid #000;padding:9px 10px;cursor:pointer}
+.kontrol button:focus-visible,.kart:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+main{max-width:1100px;margin:0 auto}
+.raf{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.kart{position:relative;display:flex;flex-direction:column;background:var(--ink2);border:2px solid var(--border);color:inherit;text-decoration:none;cursor:pointer;
+  box-shadow:0 4px 0 #000;transition:transform .08s,border-color .08s}
+.kart:hover{border-color:var(--gold);transform:translateY(-2px)}
+.kart:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+.kart canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;background:#000;max-width:100%}
+.bilgi{padding:8px 10px 10px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.ad{font-family:var(--ps);font-size:10px;line-height:1.5;color:var(--cream)}
+.tur{font-size:13px;color:var(--dim)}
+.rekor{font-size:12px;color:var(--gold);min-height:15px}
+.yeni{position:absolute;top:6px;left:6px;font-family:var(--ps);font-size:7px;background:var(--fez);color:var(--cream);padding:4px 5px}
+.ozel{border-color:var(--goldd)}
+footer{max-width:1100px;margin:18px auto 0;font-size:12px;color:var(--dim);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media (max-height:500px){header{padding-block:8px 8px}.raf{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}}
+@media (prefers-reduced-motion:reduce){h1{animation:none}.kart{transition:none}}
+</style>
+</head><body>
+<header>
+  <div class="tabela"><canvas id="logo" width="22" height="22"></canvas>
+    <div><h1>EFENDİ ARCADE</h1><div class="alt">Eski flash günleri, tek salonda.</div></div></div>
+  <div class="kontrol"><button id="ses" type="button">SES AÇIK</button></div>
+</header>
+<main><div class="raf" id="raf"></div></main>
+<footer><span>Efendi Studios</span><span id="toplam"></span></footer>
+<script>
+'use strict';
+const OYUNLAR = [
+  { id: 'nitro', ad: 'NİTRO KAÇIŞ', tur: 'Pixel araba kaçışı', dosya: 'oyunlar/nitro.html', ozel: true, rekor: () => { const b = oku('nitro-kacis-best', null, true); return b ? 'En iyi: ' + (b.score ?? b.skor ?? b) : ''; } },
+  { id: 'kazi', ad: 'DERİN KAZI', tur: 'Kaz, sat, yükselt', dosya: 'oyunlar/kazi.html', rekor: () => { const k = oku('kazi'); return k && k.rekor ? 'Rekor: ' + k.rekor * 3 + ' m' : ''; } },
+  { id: 'dovus', ad: 'ÇÖP DÖVÜŞÜ', tur: 'Ağır çekim çöp adam', dosya: 'oyunlar/dovus.html', rekor: () => { const k = oku('dovus'); return k && k.tur ? 'En iyi tur: ' + k.tur : ''; } },
+  { id: 'sal', ad: 'SAL SAVAŞI', tur: 'Fırlat, batır, kazan', dosya: 'oyunlar/sal.html', rekor: () => { const k = oku('sal'); return k && k.bolum > 1 ? 'Bölüm ' + k.bolum : ''; } },
+  { id: 'tank', ad: 'TANK DÜELLOSU', tur: 'Sıra tabanlı topçu', dosya: 'oyunlar/tank.html', rekor: () => { const k = oku('tank'); return k && k.galibiyet ? k.galibiyet + ' galibiyet' : ''; } },
+  { id: 'serseri', ad: 'SERSERİ EFENDİ', tur: 'Mahalle dövüşü', dosya: 'oyunlar/serseri.html', rekor: () => { const k = oku('serseri'); return k && k.bolum > 1 ? 'Bölüm ' + k.bolum : ''; } },
+  { id: 'boks', ad: 'BOKS RİNGİ', tur: 'Zamanla, kaç, vur', dosya: 'oyunlar/boks.html', rekor: () => { const k = oku('boks'); return k && k.yenen ? k.yenen + '/5 rakip yenildi' : ''; } },
+  { id: 'kacis', ad: 'KAÇIŞ ODASI', tur: 'Tıkla, bul, çık', dosya: 'oyunlar/kacis.html', rekor: () => { const k = oku('kacis'); return k && k.cikti ? 'Kaçtın! ' + k.sure + ' sn' : ''; } },
+  { id: 'ritim', ad: 'RİTİM KAPIŞMASI', tur: 'Oklara zamanında bas', dosya: 'oyunlar/ritim.html', rekor: () => { const k = oku('ritim'); return k && k.en ? 'En iyi: ' + k.en : ''; } },
+];
+function oku(ad, varsay = null, ham = false) { try { const v = localStorage.getItem(ham ? ad : 'efendi-arcade-' + ad); return v == null ? varsay : JSON.parse(v); } catch (_) { return varsay; } }
+function yaz(ad, v) { try { localStorage.setItem('efendi-arcade-' + ad, JSON.stringify(v)); } catch (_) {} }
+
+// logo: fesli piksel Efendi yüzü
+(() => {
+  const c = document.getElementById('logo').getContext('2d');
+  const s = ['......FF......', '.....FFFF.....', '....FFFFFT....', '....FFFFF.T...', '...SSSSSSSS...', '...SKSSSSKS...', '...SSSSSSSS...', '..MMMSSSSMMM..', '...MMSSSSMM...', '....SSSSSS....', '.....SSSS.....'];
+  const r = { F: '#c8322b', T: '#2b1a12', S: '#f2c79b', K: '#0d0709', M: '#2b1a12' };
+  s.forEach((row, y) => [...row].forEach((ch, x) => { if (r[ch]) { c.fillStyle = r[ch]; c.fillRect(x + 4, y + 5, 1, 1); } }));
+})();
+
+// küçük resimler
+const KR = 120, KY = 68;
+const cizimler = {
+  nitro(c, t) { c.fillStyle = '#120a20'; c.fillRect(0, 0, KR, KY); c.fillStyle = '#2a2040'; c.fillRect(20, 0, 80, KY); c.fillStyle = '#ffb52e';
+    for (let y = (t * 60) % 16 - 16; y < KY; y += 16) c.fillRect(59, y, 2, 8);
+    c.fillStyle = '#c8322b'; c.fillRect(52, 44, 16, 20); c.fillStyle = '#5fd7ff'; c.fillRect(55, 48, 10, 5); c.fillStyle = '#2236c8'; c.fillRect(30, 10 + (t * 40) % 60, 14, 18); c.fillStyle = '#ffcf3a'; c.fillRect(56, 64, 3, 3 + Math.random() * 3); c.fillRect(61, 64, 3, 3 + Math.random() * 3); },
+  kazi(c, t) { c.fillStyle = '#e07a3a'; c.fillRect(0, 0, KR, 18); c.fillStyle = '#3a8a2a'; c.fillRect(0, 18, KR, 3);
+    for (let y = 21; y < KY; y += 8) for (let x = 0; x < KR; x += 8) { c.fillStyle = (x * 7 + y * 3) % 5 ? '#7a4a2a' : '#6b3f22'; c.fillRect(x, y, 8, 8); }
+    [['#ffcf3a', 16, 45], ['#5fd7ff', 90, 58], ['#e0204a', 72, 36], ['#b8c4cc', 32, 60]].forEach(([r, x, y]) => { c.fillStyle = r; c.fillRect(x, y, 4, 4); });
+    c.fillStyle = '#1a0f10'; c.fillRect(56, 21, 8, 24 + Math.sin(t * 2) * 3); c.fillStyle = '#c8322b'; c.fillRect(56, 38 + Math.sin(t * 2) * 3, 8, 5); c.fillStyle = '#ddd'; c.fillRect(59, 43 + Math.sin(t * 2) * 3, 2, 3); },
+  dovus(c, t) { c.fillStyle = '#d8d8e0'; c.fillRect(0, 0, KR, KY); c.fillStyle = '#9a9aaa'; c.fillRect(0, 56, KR, 12); c.strokeStyle = '#111'; c.lineWidth = 2;
+    const fig = (x, a, kol) => { c.beginPath(); c.arc(x, 22, 4, 0, 7); c.moveTo(x, 26); c.lineTo(x, 42); c.lineTo(x - 6, 56); c.moveTo(x, 42); c.lineTo(x + 6, 56); c.moveTo(x, 30); c.lineTo(x + kol, 30 + a); c.stroke(); };
+    fig(46, -2, 14 + Math.sin(t * 8) * 4); c.save(); c.translate(80, 40); c.rotate(Math.sin(t * 3) * .6 + .4); c.translate(-80, -40); fig(80, 6, -8); c.restore();
+    c.fillStyle = '#ffcf3a'; c.fillRect(64, 26, 4, 4); },
+  sal(c, t) { c.fillStyle = '#7ec8f0'; c.fillRect(0, 0, KR, KY); c.fillStyle = '#2a6ac8'; c.fillRect(0, 46, KR, 22); c.fillStyle = '#9ad8ff'; for (let x = (t * 10) % 12 - 12; x < KR; x += 12) c.fillRect(x, 46, 6, 2);
+    c.fillStyle = '#8a5530'; c.fillRect(6, 42 + Math.sin(t * 2), 30, 5); c.fillRect(84, 42 + Math.cos(t * 2), 30, 5);
+    c.fillStyle = '#c8322b'; c.fillRect(18, 32, 6, 10); c.fillStyle = '#2b1a12'; c.fillRect(94, 32, 6, 10); const p = (t % 1.6) / 1.6; c.fillStyle = '#5a5560'; c.fillRect(24 + p * 66, 30 - Math.sin(p * Math.PI) * 24, 4, 4); },
+  tank(c, t) { c.fillStyle = '#1a1030'; c.fillRect(0, 0, KR, KY); c.fillStyle = '#3a6a2a'; c.beginPath(); c.moveTo(0, KY); for (let x = 0; x <= KR; x += 4) c.lineTo(x, 46 + Math.sin(x * .07) * 8 - (x > 50 && x < 70 ? 4 : 0)); c.lineTo(KR, KY); c.fill();
+    c.fillStyle = '#c8322b'; c.fillRect(14, 40, 12, 6); c.fillStyle = '#5fd7ff'; c.fillRect(96, 46, 12, 6); const p = (t % 2) / 2; c.fillStyle = '#ffcf3a'; c.fillRect(26 + p * 72, 36 - Math.sin(p * Math.PI) * 30, 3, 3); },
+  serseri(c, t) { c.fillStyle = '#3a2a4a'; c.fillRect(0, 0, KR, KY); c.fillStyle = '#5a4a5a'; c.fillRect(0, 10, 40, 40); c.fillRect(70, 4, 50, 46); c.fillStyle = '#ffcf3a'; c.fillRect(8, 18, 6, 6); c.fillRect(80, 14, 6, 6); c.fillStyle = '#4a4a50'; c.fillRect(0, 50, KR, 18);
+    const x = 40 + Math.sin(t * 2) * 6; c.fillStyle = '#f2c79b'; c.fillRect(x, 26, 8, 8); c.fillStyle = '#c8322b'; c.fillRect(x + 1, 21, 6, 5); c.fillStyle = '#6a5a3a'; c.fillRect(x - 1, 34, 10, 12); c.fillStyle = '#2b1a12'; c.fillRect(x + 1, 31, 6, 2);
+    c.fillStyle = '#2a2a6a'; c.fillRect(70, 30, 10, 18); c.fillStyle = '#f2c79b'; c.fillRect(71, 22, 8, 8); if ((t * 3 | 0) % 2) { c.fillStyle = '#fff'; c.fillRect(56, 32, 6, 4); } },
+  boks(c, t) { c.fillStyle = '#20102a'; c.fillRect(0, 0, KR, KY); c.fillStyle = '#c8322b'; c.fillRect(0, 22, KR, 2); c.fillRect(0, 32, KR, 2); c.fillStyle = '#3a3aa8'; c.fillRect(0, 54, KR, 14);
+    const s = Math.sin(t * 3) * 3; c.fillStyle = '#f2c79b'; c.beginPath(); c.arc(60, 30 + s, 18, 0, 7); c.fill(); c.fillStyle = '#c8322b'; c.fillRect(32, 34 + s, 10, 10); c.fillRect(78, 34 + s, 10, 10); c.fillStyle = '#000'; c.fillRect(53, 24 + s, 3, 3); c.fillRect(64, 24 + s, 3, 3);
+    c.fillStyle = '#2236c8'; c.fillRect(44, 56, 12, 12); c.fillRect(64, 56, 12, 12); },
+  kacis(c, t) { c.fillStyle = '#4a3020'; c.fillRect(0, 0, KR, KY); c.fillStyle = '#5a3a26'; for (let x = 0; x < KR; x += 10) c.fillRect(x, 0, 1, KY); c.fillStyle = '#2a1a10'; c.fillRect(0, 54, KR, 14);
+    c.fillStyle = '#7a5030'; c.fillRect(46, 14, 28, 40); c.fillStyle = '#ffcf3a'; c.fillRect(68, 34, 3, 3); c.fillStyle = '#2a4a6a'; c.fillRect(12, 16, 20, 14); c.fillStyle = '#c8322b'; c.fillRect(90, 38, 18, 16);
+    if ((t * 2 | 0) % 2) { c.fillStyle = '#fff1d2'; c.fillRect(96, 32, 6, 3); } },
+  ritim(c, t) { c.fillStyle = '#1a0a2a'; c.fillRect(0, 0, KR, KY); const renk = ['#c8322b', '#5fd7ff', '#5fd76a', '#ffcf3a'];
+    for (let i = 0; i < 4; i++) { c.fillStyle = '#333'; c.fillRect(64 + i * 13, 6, 10, 8); c.fillStyle = renk[i]; c.fillRect(64 + i * 13, 6 + ((t * 40 + i * 20) % 62), 10, 6); }
+    c.fillStyle = '#f2c79b'; c.fillRect(20, 24 + Math.abs(Math.sin(t * 6)) * -4, 10, 10); c.fillStyle = '#c8322b'; c.fillRect(21, 19 + Math.abs(Math.sin(t * 6)) * -4, 8, 5); c.fillStyle = '#2236c8'; c.fillRect(19, 34, 12, 16); },
+};
+
+const raf = document.getElementById('raf');
+const kanvaslar = [];
+let tamamlanan = 0;
+OYUNLAR.forEach(o => {
+  const a = document.createElement('a'); a.className = 'kart' + (o.ozel ? ' ozel' : ''); a.href = o.dosya;
+  const cv = document.createElement('canvas'); cv.width = KR; cv.height = KY; a.appendChild(cv);
+  const r = (() => { try { return o.rekor(); } catch (_) { return ''; } })(); if (r) tamamlanan++;
+  a.insertAdjacentHTML('beforeend', '<div class="bilgi"><div class="ad"></div><div class="tur"></div><div class="rekor"></div></div>');
+  a.querySelector('.ad').textContent = o.ad; a.querySelector('.tur').textContent = o.tur; a.querySelector('.rekor').textContent = r || 'Henüz oynanmadı';
+  if (!r) a.querySelector('.rekor').style.color = 'var(--dim)';
+  if (o.ozel) a.insertAdjacentHTML('afterbegin', '<span class="yeni">EFENDİ</span>');
+  raf.appendChild(a); kanvaslar.push([cv.getContext('2d'), cizimler[o.id]]);
+});
+document.getElementById('toplam').textContent = OYUNLAR.length + ' oyun · ' + tamamlanan + ' tanesinde rekorun var';
+const azHareket = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function kare(z) { const t = z / 1000; for (const [c, f] of kanvaslar) { c.save(); f(c, t); c.restore(); } if (!azHareket) requestAnimationFrame(kare); }
+requestAnimationFrame(kare);
+
+const sesB = document.getElementById('ses');
+function sesYaz() { sesB.textContent = oku('ses', true) ? 'SES AÇIK' : 'SES KAPALI'; }
+sesB.onclick = () => { yaz('ses', !oku('ses', true)); sesYaz(); }; sesYaz();
+</script>
+</body></html>

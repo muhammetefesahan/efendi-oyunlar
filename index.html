@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d0709">
+<title>Efendi Studios · Oyunlar</title>
+<meta name="claude:search" content="Efendi Studios oyun sitesi: bütün oyunlar kapaklı kartlarla tek sayfada. Türüne göre süz, karta tıklayıp oyunu tarayıcıda oyna, WhatsApp ile paylaş. Koyu zeminli, piksel yazılı retro oyun salonu görünümü.">
+<meta property="og:title" content="Efendi Studios · Oyunlar">
+<meta property="og:description" content="Efendi Studios'un bütün oyunları tek yerde. Tıkla, oyna, deneyip yorum yap!">
+<meta property="og:image" content="kapak/fesli-firar.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='5' y='1' width='6' height='5' fill='%23c8322b'/%3E%3Crect x='11' y='2' width='1' height='4' fill='%23ffcf3a'/%3E%3Crect x='4' y='6' width='8' height='7' fill='%23f2c79b'/%3E%3Crect x='3' y='10' width='10' height='1' fill='%232b1a12'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Press Start 2P";src:url(font/PressStart2P-Regular.ttf) format("truetype");font-display:swap}
+@font-face{font-family:"Pixelify Sans";src:url(font/PixelifySans.ttf) format("truetype");font-display:swap}
+:root{--ink:#0d0709;--ink2:#1a0d10;--border:#3a1a1e;--cream:#fff1d2;--fez:#c8322b;--fezd:#9e2420;--fezt:#ff8f86;--gold:#ffcf3a;--goldd:#c8962a;--teal:#5fd7ff;--dim:#a8958c;--ps:"Press Start 2P",ui-monospace,monospace;--px:"Pixelify Sans",ui-monospace,system-ui,sans-serif}
+*{box-sizing:border-box}
+html{background:var(--ink);color:var(--cream);font-family:var(--px);-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:
+ radial-gradient(900px 420px at 50% -120px,rgba(200,50,43,.35),transparent 70%),
+ repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 2px,transparent 2px 4px),var(--ink)}
+a{color:var(--gold)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+/* üst */
+header{padding:calc(28px + env(safe-area-inset-top)) 0 10px;text-align:center}
+.maskot{width:96px;height:96px;image-rendering:pixelated;animation:sallan 3s ease-in-out infinite;filter:drop-shadow(0 6px 0 rgba(0,0,0,.45)) drop-shadow(0 0 22px rgba(255,207,58,.25))}
+@keyframes sallan{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}
+h1{font-family:var(--ps);font-size:clamp(20px,5.2vw,44px);margin:18px 0 6px;letter-spacing:2px;line-height:1.25;color:var(--cream);text-shadow:0 4px 0 var(--fezd),0 8px 0 rgba(0,0,0,.5)}
+h1 b{color:var(--gold);font-weight:400}
+.alt{font-size:clamp(16px,2.4vw,20px);color:var(--dim);margin:10px auto 18px;max-width:640px;line-height:1.45}
+.ust-dugmeler{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+.btn{font-family:var(--ps);font-size:11px;line-height:1;border:0;cursor:pointer;color:var(--cream);background:var(--fez);padding:13px 16px;border-radius:4px;box-shadow:0 4px 0 var(--fezd);text-decoration:none;display:inline-flex;gap:8px;align-items:center;transition:transform .08s,box-shadow .08s}
+.btn:hover{filter:brightness(1.1)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--fezd)}
+.btn.wa{background:#1f8f4e;box-shadow:0 4px 0 #136036}
+.btn.wa:active{box-shadow:0 1px 0 #136036}
+.btn.ikincil{background:var(--ink2);box-shadow:0 4px 0 #000;outline:2px solid var(--border)}
+.sayac{font-family:var(--ps);font-size:10px;color:var(--gold);margin-top:16px;letter-spacing:1px}
+/* filtre */
+.filtre{position:sticky;top:0;z-index:5;background:linear-gradient(var(--ink) 75%,transparent);padding:14px 0 16px;margin-top:10px}
+.cipler{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.cipler::-webkit-scrollbar{display:none}
+.cip{flex:none;font-family:var(--px);font-size:16px;color:var(--cream);background:var(--ink2);border:2px solid var(--border);border-radius:999px;padding:7px 14px;cursor:pointer}
+.cip[aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+/* kartlar */
+.izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;padding-bottom:40px}
+.kart{background:var(--ink2);border:2px solid var(--border);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,border-color .15s,box-shadow .15s;position:relative}
+.kart:hover{transform:translateY(-4px);border-color:var(--goldd);box-shadow:0 10px 0 rgba(0,0,0,.35),0 0 30px rgba(255,207,58,.12)}
+.kapak{display:block;aspect-ratio:16/9;background:#000 center/cover no-repeat;position:relative;overflow:hidden}
+.kapak::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(13,7,9,.85))}
+.kapak .oynat{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .15s;z-index:1}
+.kart:hover .oynat{opacity:1}
+.oynat span{font-family:var(--ps);font-size:12px;background:var(--fez);padding:12px 14px;border-radius:4px;box-shadow:0 4px 0 var(--fezd);color:var(--cream)}
+.uretilmis{display:grid;place-items:center;text-align:center;padding:16px}
+.uretilmis i{font-style:normal;font-size:44px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.4));position:relative;z-index:1}
+.uretilmis em{position:absolute;left:12px;right:12px;bottom:12px;font-style:normal;font-family:var(--ps);font-size:12px;line-height:1.4;z-index:1;text-shadow:0 2px 0 #000}
+.rozetler{position:absolute;top:8px;left:8px;display:flex;gap:6px;z-index:2}
+.rozet{font-family:var(--ps);font-size:8px;padding:6px 7px;border-radius:3px;background:rgba(13,7,9,.85);color:var(--cream);border:1px solid var(--border)}
+.rozet.yeni{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.govde{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.govde h2{font-family:var(--ps);font-size:13px;line-height:1.4;margin:0;color:var(--cream)}
+.tur{font-size:14px;color:var(--teal)}
+.govde p{margin:0;font-size:16px;line-height:1.35;color:#e9d9bd;flex:1}
+.cihaz{font-size:14px;color:var(--dim)}
+.alt-satir{display:flex;gap:8px;margin-top:4px}
+.alt-satir .btn{flex:1;justify-content:center;font-size:10px;padding:12px 10px}
+.alt-satir .paylas{flex:none;background:var(--ink);box-shadow:0 4px 0 #000;outline:2px solid var(--border);font-size:16px;padding:8px 12px}
+.bos{text-align:center;color:var(--dim);padding:40px 0;display:none}
+footer{border-top:2px solid var(--border);padding:22px 0 calc(28px + env(safe-area-inset-bottom));text-align:center;color:var(--dim);font-size:15px;line-height:1.6}
+footer b{font-family:var(--ps);font-size:10px;color:var(--gold);font-weight:400}
+.bildirim{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;background:var(--gold);color:var(--ink);font-family:var(--ps);font-size:10px;padding:12px 14px;border-radius:4px;transition:.2s;pointer-events:none;z-index:9}
+.bildirim.goster{opacity:1;transform:translate(-50%,0)}
+@media (max-width:560px){.izgara{grid-template-columns:1fr 1fr;gap:12px}.govde{padding:10px}.govde h2{font-size:10px}.govde p{font-size:14px}.tur,.cihaz{font-size:12px}.alt-satir .btn{font-size:9px;padding:11px 6px}.alt-satir .paylas{font-size:14px;padding:6px 9px}.rozet{font-size:7px}.maskot{width:76px;height:76px}}
+@media (max-width:360px){.izgara{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.maskot{animation:none}.kart{transition:none}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <svg class="maskot" viewBox="0 0 16 16" aria-label="Fesli Efendi" role="img" id="maskot"></svg>
+  <h1>EFENDİ <b>STUDIOS</b></h1>
+  <p class="alt">Bütün oyunlarım tek yerde. Birine tıkla, direkt tarayıcıda açılır. Kurulum yok, üyelik yok. Oyna, sonra bana ne düşündüğünü yaz! 🎮</p>
+  <div class="ust-dugmeler">
+    <a class="btn wa" id="siteyiPaylas" target="_blank" rel="noopener" href="#">📲 WhatsApp'ta paylaş</a>
+    <button class="btn ikincil" id="rastgele" type="button">🎲 Rastgele oyun</button>
+  </div>
+  <div class="sayac" id="sayac"></div>
+</header>
+
+<div class="filtre"><div class="wrap"><div class="cipler" id="cipler" role="toolbar" aria-label="Oyun türü"></div></div></div>
+
+<main class="wrap">
+  <div class="izgara" id="izgara"></div>
+  <p class="bos" id="bos">Bu türde oyun yok.</p>
+</main>
+
+<footer class="wrap">
+  <b>EFENDİ STUDIOS</b><br>
+  Yeni oyunlar geldikçe buraya ekleniyor.<br>
+  <a href="https://efendistudios.itch.io" target="_blank" rel="noopener">itch.io sayfası</a>
+</footer>
+<div class="bildirim" id="bildirim" role="status"></div>
+
+<script>
+// ---- Fesli Efendi (piksel, dış hat yok) ----
+(function(){
+  const harita=[
+    "......rrrr......",
+    ".....rrrrrr.....",
+    ".....rrrrrrg....",
+    "....rrrrrrrrg...",
+    "....dddddddd.g..",
+    "....ssssssss.g..",
+    "...ssssssssss...",
+    "...sskssskkkss..",
+    "...ssssssssss...",
+    "...ssssspssss...",
+    "..mmmmm..mmmmm..",
+    ".m..mmmmmmmm..m.",
+    "...ssssssssss...",
+    "....sssttsss....",
+    ".....ssssss.....",
+    "................"];
+  const renk={r:"#c8322b",d:"#9e2420",g:"#ffcf3a",s:"#f2c79b",k:"#2b1a12",m:"#2b1a12",p:"#d9a77a",t:"#b3584d"};
+  let h="";
+  harita.forEach((satir,y)=>[...satir].forEach((c,x)=>{if(renk[c])h+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${renk[c]}"/>`}));
+  document.getElementById("maskot").innerHTML=h;
+})();
+
+// ---- Oyunlar ----
+const OYUNLAR=[
+ {id:"ibliszade",ad:"İbliszade",tur:"Aksiyon",etiket:["2D","Aksiyon"],yeni:1,kapak:{emoji:"😈",renk:"#3b0a0a,#c8322b"},
+  yazi:"İstanbul'da yere yutuldun, cehennemde şeytanın oğlu olduğunu öğrendin. Kılıcını al, tahtı kap, yukarı kaç!",cihaz:"📱 💻"},
+ {id:"kiyi-harekati",ad:"Kıyı Harekâtı",tur:"Nişancı",etiket:["3D","Aksiyon"],yeni:1,kapak:{emoji:"🎯",renk:"#0b2433,#2f7f6f"},
+  yazi:"3D takım nişancısı: bölgeleri ele geçir, botlara karşı savaş. Bora-7'den Kartal-50'ye kendi silahlarımız.",cihaz:"💻 klavye + fare"},
+ {id:"ciz-gec",ad:"Çiz Geç",tur:"Bulmaca",etiket:["3D","Rahat"],yeni:1,kapak:{emoji:"✏️",renk:"#1d3b6b,#5fd7ff"},
+  yazi:"Oyuncak şehirde parmağınla yol çiz, arabaları kaza yaptırmadan garaja ulaştır.",cihaz:"📱 💻"},
+ {id:"sugar-tower",ad:"Sugar Tower",tur:"Rahatlama",etiket:["3D","Rahat"],yeni:1,kapak:{emoji:"🍬",renk:"#6fb6ff,#ffb3d1"},
+  yazi:"Şeker kuleyi çevir, top kendi rengine düşünce halkalar erisin. Ceza yok, sadece keyif.",cihaz:"📱 dikey telefon"},
+ {id:"fesli-firar",ad:"Fesli Firar",tur:"Macera",etiket:["2D","Macera"],
+  yazi:"Doğru seçimi yap, Kaşıkçı Elması'nı çal, hapisten kaç! Yanlışı seçersen gül. 6 farklı son.",cihaz:"📱 💻"},
+ {id:"gok-kartali",ad:"Gök Kartalı",tur:"Arcade",etiket:["2D","Arcade"],
+  yazi:"Piksel uzay savaşı: galaksileri aş, dev bossları devir, kartalı efsane yap!",cihaz:"📱 💻"},
+ {id:"halka-kiran",ad:"Halka Kıran",tur:"Arcade",etiket:["2D","Arcade"],
+  yazi:"Neon halkaları kır, 21 gücü birleştir, İstanbul semalarında rekor kır!",cihaz:"📱 💻"},
+ {id:"efendi-man",ad:"Efendi-Man",tur:"Arcade",etiket:["2D","Arcade"],
+  yazi:"Fesli Efendi labirentte! Topla, kaç, güçleri birleştir, peşindekileri kovala.",cihaz:"📱 💻"},
+ {id:"kul-ve-golge",ad:"Kül ve Gölge",tur:"Aksiyon",etiket:["3D","Aksiyon"],
+  yazi:"Karanlık zindanlardan çık: hançer, mızrak ve büyüyle her ölümde güçlen. 5 biyom, 5 boss.",cihaz:"📱 💻"},
+ {id:"kul-ve-kilic",ad:"Kül ve Kılıç",tur:"Rol yapma",etiket:["3D","Aksiyon"],
+  yazi:"Altın Ağaç'ın gölgesinde ölüler yürüyor. Kılıcını kuşan, atına bin, diyarı temizle.",cihaz:"📱 💻"},
+ {id:"golge-timi",ad:"Gölge Timi",tur:"Aksiyon",etiket:["3D","Aksiyon"],
+  yazi:"Sevimli ama zorlu bir tim oyunu: görevler, zombiler ve Kızıl Sis Harekâtı.",cihaz:"📱 💻"},
+ {id:"pati-diyari",ad:"Pati Diyarı",tur:"Rol yapma",etiket:["3D","Macera"],kapak:{emoji:"🐱",renk:"#1f4d2b,#ffcf3a"},
+  yazi:"Zırhlı şövalye kediyle 6 biyomu gez, canavarları yen, Patiköy'de görev al.",cihaz:"📱 💻"},
+ {id:"efendi-offroad",ad:"Efendi Offroad",tur:"Sürüş",etiket:["3D","Yarış"],kapak:{emoji:"🚙",renk:"#0e1a12,#c8962a"},
+  yazi:"Gece ormanında kayalara tırman, çamura bat, vinci kullan, 10 kontrol noktasını bul.",cihaz:"📱 💻"},
+ {id:"nitro-kacis",ad:"Nitro Kaçış",tur:"Yarış",etiket:["2D","Yarış"],
+  yazi:"Polisten kaç, nitroya bas, 3 turda zamana karşı yarış! Retro piksel yarış.",cihaz:"📱 💻"},
+ {id:"grand-prix",ad:"Grand Prix 2026",tur:"Yarış",etiket:["3D","Yarış"],
+  yazi:"2026 kurallarıyla formül yarışı: aktif aero, ERS, pit ekibi, hasar ve kırmızı bayrak.",cihaz:"💻 klavye"},
+ {id:"dolmus-driver",ad:"Dolmuş Driver",tur:"Sürüş",etiket:["3D","Yarış"],
+  yazi:"İstanbul dolmuşunu sür, yolcu al, para üstü ver. \"Arkadan vermeyen kalmasın!\"",cihaz:"📱 💻"},
+ {id:"ceyrek-mil-drift",ad:"Çeyrek Mil Drift",tur:"Yarış",etiket:["3D","Yarış"],
+  yazi:"Sokak efsanelerinin arabaları, kuş bakışı, yan yan drift.",cihaz:"📱 💻"},
+ {id:"donmus-kamp",ad:"Donmuş Kamp",tur:"Simülasyon",etiket:["3D","Rahat"],
+  yazi:"Avla, pişir, kampı hayatta tut! −27°C'de kendi kutup kampını büyüt.",cihaz:"📱 💻"},
+ {id:"otuken-royale",ad:"Ötüken Royale",tur:"Strateji",etiket:["3D","Strateji"],
+  yazi:"Kut topla, kartlarını at, Kağan Otağı'nı yık. Oğuz Kağan'dan Thor'a 55 mitoloji kartı.",cihaz:"📱 💻"},
+ {id:"kart-kralligi",ad:"Kart Krallığı",tur:"Kart",etiket:["2D","Strateji"],
+  yazi:"Topraklarını kur, yaratıklarını diz, rakibin şatosunu düşür. Sıra tabanlı kart savaşı.",cihaz:"📱 💻"},
+ {id:"efendi-arcade",ad:"Efendi Arcade",tur:"Arcade",etiket:["2D","Arcade"],kapak:{emoji:"🕹️",renk:"#1a0d10,#5fd7ff"},
+  yazi:"Atari salonu: neon tabelalı dolaptan mini oyun seç, rekor kır.",cihaz:"💻 klavye"},
+ {id:"oyuncak-askerler-kacis",ad:"Oyuncak Askerler: Büyük Kaçış",tur:"İki kişilik",etiket:["2D","İki kişilik"],kapak:{emoji:"🪖",renk:"#4a2c1a,#ffe9c7"},
+  yazi:"Arkadaşınla aynı klavyede: oyuncak askerleri odadan kaçır.",cihaz:"💻 iki kişi tek klavye"},
+ {id:"oyuncak-askerler-kopru",ad:"Oyuncak Askerler 3D: Köprü",tur:"İki kişilik",etiket:["3D","İki kişilik"],kapak:{emoji:"🌉",renk:"#33241a,#e2b98a"},
+  yazi:"Oyuncak askerlerin 3D köprü bölümü. İki kişi birlikte geçin.",cihaz:"💻 iki kişi tek klavye"}
+];
+
+const CIPLER=["Hepsi","Yeni","3D","2D","Aksiyon","Yarış","Arcade","Macera","Strateji","Rahat","İki kişilik","📱 Telefonda"];
+const izgara=document.getElementById("izgara"),cipler=document.getElementById("cipler");
+const SITE_URL="";// yayınlanınca sitenin gerçek adresi
+const temelUrl=()=>SITE_URL||location.href.replace(/[#?].*$/,"").replace(/index\.html$/,"");
+const oyunUrl=o=>SITE_URL||temelUrl()+"oyunlar/"+o.id+"/index.html";
+const waLink=(metin,url)=>"https://wa.me/?text="+encodeURIComponent(metin+"\n"+url);
+
+function kart(o){
+  const k=document.createElement("article");k.className="kart";k.dataset.id=o.id;
+  const kapak=false
+    ?`<a class="kapak uretilmis" href="oyunlar/${o.id}/index.html" style="background:linear-gradient(135deg,${o.kapak.renk})" data-kapak="kapak/${o.id}.jpg"><i>${o.kapak.emoji}</i><em>${o.ad}</em><span class="oynat"><span>▶ OYNA</span></span></a>`
+    :`<a class="kapak" href="oyunlar/${o.id}/index.html" style="background-image:url(kapak/${o.id}.jpg)"><span class="oynat"><span>▶ OYNA</span></span></a>`;
+  k.innerHTML=`${kapak}
+    <div class="rozetler">${o.yeni?'<span class="rozet yeni">YENİ</span>':""}<span class="rozet">${o.etiket[0]}</span></div>
+    <div class="govde">
+      <h2>${o.ad}</h2>
+      <span class="tur">${o.tur}</span>
+      <p>${o.yazi}</p>
+      <span class="cihaz">${o.cihaz}</span>
+      <div class="alt-satir">
+        <a class="btn" href="oyunlar/${o.id}/index.html">▶ OYNA</a>
+        <a class="btn paylas" target="_blank" rel="noopener" aria-label="${o.ad} oyununu WhatsApp'ta paylaş" href="${waLink(o.ad+"'ı oyna! Benim yaptığım oyun 🎮",oyunUrl(o))}">📲</a>
+      </div>
+    </div>`;
+  return k;
+}
+OYUNLAR.forEach(o=>izgara.appendChild(kart(o)));
+// Gerçek ekran görüntüsü eklendiyse üretilmiş kapağın yerine onu koy
+document.querySelectorAll("[data-kapak]").forEach(a=>{const im=new Image();im.onload=()=>{a.classList.remove("uretilmis");a.style.background=`#000 url(${a.dataset.kapak}) center/cover`;a.querySelector("i").remove();a.querySelector("em").remove()};im.src=a.dataset.kapak});
+
+document.getElementById("sayac").textContent=`${OYUNLAR.length} OYUN · HEPSİ ÜCRETSİZ`;
+
+CIPLER.forEach((c,i)=>{const b=document.createElement("button");b.className="cip";b.type="button";b.textContent=c;b.setAttribute("aria-pressed",i===0);b.onclick=()=>filtrele(c,b);cipler.appendChild(b)});
+function filtrele(c,b){
+  cipler.querySelectorAll(".cip").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  let n=0;
+  izgara.querySelectorAll(".kart").forEach(k=>{
+    const o=OYUNLAR.find(x=>x.id===k.dataset.id);
+    const ok=c==="Hepsi"||(c==="Yeni"&&o.yeni)||(c==="📱 Telefonda"&&o.cihaz.includes("📱"))||o.etiket.includes(c);
+    k.hidden=!ok;if(ok)n++;
+  });
+  document.getElementById("bos").style.display=n?"none":"block";
+}
+
+// Paylaşma: telefonda sistem menüsü, olmazsa WhatsApp
+const bildirim=document.getElementById("bildirim");
+function goster(t){bildirim.textContent=t;bildirim.classList.add("goster");clearTimeout(goster.z);goster.z=setTimeout(()=>bildirim.classList.remove("goster"),1800)}
+document.getElementById("siteyiPaylas").href=waLink("Benim yaptığım oyunlar burada, bir dene bakalım 🎮",temelUrl());
+document.getElementById("rastgele").onclick=()=>{const o=OYUNLAR[Math.floor(Math.random()*OYUNLAR.length)];goster("🎲 "+o.ad+"!");setTimeout(()=>location.href="oyunlar/"+o.id+"/index.html",600)};
+</script>
+</body>
+</html>

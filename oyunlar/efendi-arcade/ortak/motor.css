@@ -1,0 +1,8 @@
+@font-face{font-family:"Press Start 2P";src:url(../fonts/PressStart2P-Regular.ttf) format("truetype");font-display:block}
+@font-face{font-family:"Pixelify Sans";src:url(../fonts/PixelifySans.ttf) format("truetype");font-display:block}
+:root{color-scheme:dark;background:#000}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{display:flex;align-items:center;justify-content:center;touch-action:none}
+#ekran{display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;outline:none;max-width:100%;max-height:100%}
+.fontyukle{position:absolute;opacity:0;pointer-events:none;font:8px "Press Start 2P"}
+.fontyukle b{font:10px "Pixelify Sans"}

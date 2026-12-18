@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Çöp Dövüşü</title>
+<link rel="stylesheet" href="../ortak/motor.css">
+</head><body>
+<script src="../ortak/motor.js"></script>
+<script>
+'use strict';
+// ÇÖP DÖVÜŞÜ — arenada çöp adam turnuvası: yumruk, tekme, uçan tekme, ağır çekim. 15 tur, her 5 turda bir patron.
+const { W, H, R } = A, g = A.g;
+const ZEMIN = 228, SOL = 20, SAG = W - 20, YER = 1000;
+const POZ = {
+  dur: { tor: .12, uO: .55, fO: 2.3, uA: .25, fA: 2.1, tO: .28, sO: .05, tA: -.22, sA: -.12 },
+  yum: { tor: .32, uO: 1.55, fO: 1.58, uA: -.3, fA: 1.4, tO: .4, sO: .1, tA: -.35, sA: -.2 },
+  yum2: { tor: .35, uO: .4, fO: 2.4, uA: 1.55, fA: 1.6, tO: .4, sO: .1, tA: -.35, sA: -.2 },
+  tek: { tor: -.3, uO: -.5, fO: .4, uA: .9, fA: 1.6, tO: 1.55, sO: 1.6, tA: -.15, sA: -.1 },
+  ucan: { tor: -.15, uO: -.6, fO: .1, uA: .6, fA: 1.3, tO: 1.2, sO: 1.45, tA: -.5, sA: -1.2 },
+  zip: { tor: .1, uO: 1.2, fO: 2.6, uA: -.6, fA: .4, tO: .9, sO: .05, tA: -.25, sA: -1 },
+  kor: { tor: .02, uO: .9, fO: 2.9, uA: .75, fA: 2.75, tO: .3, sO: .2, tA: -.3, sA: -.25 },
+  hazir: { tor: -.18, uO: -.6, fO: .5, uA: -.3, fA: .3, tO: .35, sO: .1, tA: -.35, sA: -.25 },
+  ac: { tor: -.45, uO: -1.2, fO: -.6, uA: -1.5, fA: -1, tO: .1, sO: .3, tA: -.3, sA: -.4 },
+};
+const TIP = {
+  caylak: { ad: 'Çaylak', renk: '#7a7a8a', can: 30, hiz: 55, hasar: 6, saldiri: 1.6, menzil: 22 },
+  hizli: { ad: 'Hızlı', renk: '#2a6ac8', can: 28, hiz: 95, hasar: 5, saldiri: 1.0, menzil: 20 },
+  iri: { ad: 'İri', renk: '#a82a2a', can: 70, hiz: 40, hasar: 12, saldiri: 2.0, menzil: 26, boy: 1.2 },
+  ninja: { ad: 'Ninja', renk: '#5a2a8a', can: 40, hiz: 80, hasar: 8, saldiri: 1.2, menzil: 22, zipla: true },
+  voltaj: { ad: 'VOLTAJ', renk: '#ffcf3a', can: 180, hiz: 70, hasar: 14, saldiri: 1.0, menzil: 26, boy: 1.15, patron: true },
+};
+let o, dusman, durum, tur, yavas, kombo, komboT, mesajT, mesajS, kayit, ekranT;
+
+function yeniDovuscu(x, tip, yon) {
+  const t = tip ? TIP[tip] : null;
+  return { x, y: ZEMIN, vx: 0, vy: 0, yon, zemin: true, poz: { ...POZ.dur }, hal: 'dur', ht: 0, adim: 0,
+    can: t ? t.can * (1 + tur * 0.06) : 100, mcan: t ? t.can * (1 + tur * 0.06) : 100, tip, t, vuruldu: new Set(), dus: null, dusT: 0, sayac: A.rnd(.3, 1.2), boy: t?.boy || 1, olu: false, solgun: 1, ziplaT: 0 };
+}
+function turKur() {
+  dusman = []; tur++;
+  let liste;
+  if (tur % 5 === 0) liste = ['voltaj', ...(tur > 5 ? ['hizli'] : []), ...(tur > 10 ? ['ninja'] : [])];
+  else {
+    const havuz = tur < 3 ? ['caylak'] : tur < 6 ? ['caylak', 'hizli', 'iri'] : ['caylak', 'hizli', 'iri', 'ninja', 'ninja'];
+    const n = Math.min(4, 1 + Math.floor(tur / 2));
+    liste = Array.from({ length: n }, () => A.sec(havuz));
+  }
+  liste.forEach((t, i) => dusman.push(yeniDovuscu(i % 2 ? SOL + 10 + i * 8 : SAG - 10 - i * 8, t, i % 2 ? 1 : -1)));
+  mesajS = tur % 5 === 0 ? 'PATRON: VOLTAJ' : 'TUR ' + tur; mesajT = 1.8; A.ses('iyi');
+}
+function oyunKur() {
+  tur = 0; o = yeniDovuscu(W / 2, null, 1); yavas = { dolu: 1, acik: false }; kombo = 0; komboT = 0; durum = 'oyun'; turKur();
+}
+
+A.basla({
+  kur() {
+    kayit = A.oku('dovus', { tur: 0 }); durum = 'giris'; tur = 0; o = yeniDovuscu(W / 2 - 40, null, 1); dusman = [yeniDovuscu(W / 2 + 40, 'caylak', -1)]; yavas = { dolu: 1, acik: false }; ekranT = 0;
+    A.tuslar([
+      { id: 'sol', l: '◀', x: 34, y: 230, r: 22, k: ['ArrowLeft', 'KeyA'] },
+      { id: 'sag', l: '▶', x: 86, y: 230, r: 22, k: ['ArrowRight', 'KeyD'] },
+      { id: 'zip', l: '▲', x: 60, y: 186, r: 20, k: ['ArrowUp', 'KeyW', 'Space'] },
+      { id: 'kor', l: '▼', x: 136, y: 238, r: 16, k: ['ArrowDown', 'KeyS'] },
+      { id: 'yum', l: 'YUM', x: 392, y: 236, r: 22, boy: 8, k: ['KeyJ', 'KeyZ'] },
+      { id: 'tek', l: 'TEK', x: 446, y: 210, r: 22, boy: 8, k: ['KeyK', 'KeyX'] },
+      { id: 'yav', l: 'YAV', x: 446, y: 158, r: 18, boy: 8, k: ['KeyL', 'KeyC'] },
+    ]);
+  },
+  guncelle(dt) {
+    ekranT += dt;
+    if (durum !== 'oyun') { if (durum === 'giris') { animIdle(o, dt); animIdle(dusman[0], dt); } return; }
+    if (mesajT > 0) mesajT -= dt;
+    // ağır çekim
+    if (A.yeni('yav') && yavas.dolu > .15) { yavas.acik = !yavas.acik; A.nota('sine', yavas.acik ? 600 : 200, yavas.acik ? 150 : 600, .3, .3); }
+    if (yavas.acik) { yavas.dolu -= dt * 0.35; if (yavas.dolu <= 0) { yavas.dolu = 0; yavas.acik = false; } }
+    const ts = yavas.acik ? 0.35 : (A.sinematik > 0 ? 0.25 : 1);
+    if (A.sinematik > 0) A.sinematik -= dt;
+    A.zamanOlcek = ts;
+    oyuncu(dt * Math.max(ts, yavas.acik ? 0.7 : ts));
+    for (const d of dusman) yapayZeka(d, dt * ts);
+    // dövüşçüler üst üste binmesin
+    const hepsi = [o, ...dusman.filter(d => !d.olu && !d.dus)];
+    for (let i = 0; i < hepsi.length; i++) for (let j = i + 1; j < hepsi.length; j++) {
+      const a = hepsi[i], b = hepsi[j], f = b.x - a.x;
+      if (Math.abs(f) < 12 && Math.abs(a.y - b.y) < 30) { const it = (12 - Math.abs(f)) / 2 * Math.sign(f || 1); a.x -= it; b.x += it; }
+    }
+    if (komboT > 0) { komboT -= dt; if (komboT <= 0) kombo = 0; }
+    dusman = dusman.filter(d => d.solgun > 0);
+    if (!dusman.some(d => !d.olu)) {
+      if (dusman.length === 0 || dusman.every(d => d.solgun < .6)) {
+        if (tur >= 15) { durum = 'sampiyon'; kaydet(); A.ses('iyi'); }
+        else { o.can = Math.min(o.mcan, o.can + 25); yavas.dolu = Math.min(1, yavas.dolu + .3); turKur(); }
+      }
+    }
+    if (o.can <= 0 && durum === 'oyun') { durum = 'bitti'; kaydet(); A.ses('kotu'); }
+  },
+  ciz, arayuz,
+});
+function kaydet() { const t = durum === 'sampiyon' ? 15 : tur - 1; if (t > kayit.tur) { kayit.tur = t; A.yazKayit('dovus', kayit); } }
+function animIdle(f, dt) { f.adim += dt; hedefPoz(f, POZ.dur, dt * 8); f.poz.uO += Math.sin(f.adim * 3) * .004; }
+
+function hedefPoz(f, p, h) { for (const k in p) f.poz[k] = A.yakin(f.poz[k], p[k], Math.min(1, h)); }
+function hal(f, h) { f.hal = h; f.ht = 0; f.vuruldu.clear(); }
+
+function oyuncu(dt) {
+  const f = o; f.ht += dt;
+  if (f.dus) { dusus(f, dt); return; }
+  const kilitli = ['yum', 'yum2', 'tek', 'ucan', 'ac'].includes(f.hal);
+  const sol = A.bas('sol'), sag = A.bas('sag');
+  if (!kilitli) {
+    if (sol) { f.vx = -110; f.yon = -1; } else if (sag) { f.vx = 110; f.yon = 1; } else f.vx *= 0.6;
+    if (A.yeni('zip') && f.zemin) { f.vy = -330; f.zemin = false; A.ses('zipla'); }
+    if (A.yeni('yum')) { hal(f, f.sonYum === 'yum' && f.ht < .5 ? 'yum2' : 'yum'); f.sonYum = f.hal; A.ses('kilic'); }
+    else if (A.yeni('tek')) { hal(f, f.zemin ? 'tek' : 'ucan'); if (!f.zemin) { f.vx = 200 * f.yon; f.vy = Math.min(f.vy, 60); } A.ses('kilic'); }
+    else if (A.bas('kor') && f.zemin) { if (f.hal !== 'kor') hal(f, 'kor'); f.vx = 0; }
+    else if (f.hal === 'kor') hal(f, 'dur');
+  } else if (f.zemin) f.vx *= 0.8;
+  if (f.hal === 'ac' && f.ht > .3) hal(f, 'dur');
+  saldiriIsle(f, dusman.filter(d => !d.olu));
+  fizik(f, dt);
+  poz(f, dt);
+}
+const SALDIRI = { // süre, aktif başlangıç-bitiş, hasar, itme, uç noktası
+  yum: { sure: .26, a: .06, b: .16, hasar: 9, itme: 120, uc: 'el' },
+  yum2: { sure: .3, a: .08, b: .18, hasar: 11, itme: 160, uc: 'el2' },
+  tek: { sure: .42, a: .12, b: .26, hasar: 15, itme: 260, uc: 'ayak' },
+  ucan: { sure: .55, a: .05, b: .45, hasar: 18, itme: 320, uc: 'ayak' },
+};
+function saldiriIsle(f, hedefler) {
+  const s = SALDIRI[f.hal]; if (!s) return;
+  if (f.ht > s.sure || (f.hal === 'ucan' && f.zemin && f.ht > .1)) { hal(f, 'dur'); return; }
+  if (f.ht < s.a || f.ht > s.b) return;
+  const n = noktalar(f), uc = s.uc === 'el' ? n.elO : s.uc === 'el2' ? n.elA : n.ayakO;
+  for (const h of hedefler) {
+    if (f.vuruldu.has(h) || h.dus && h.dusT > 0.15) continue;
+    const hn = noktalar(h);
+    if (Math.abs(uc.x - h.x) < 9 * h.boy && uc.y > hn.bas.y - 6 && uc.y < h.y + 22) {
+      f.vuruldu.add(h);
+      const kordu = h.hal === 'kor' && Math.sign(f.x - h.x) === h.yon;
+      vur(h, kordu ? s.hasar * 0.15 : s.hasar * (f === o ? 1 : f.t.hasar / 10), kordu ? 40 : s.itme * (f.t?.patron ? 1.2 : 1), f.yon, uc, f === o, kordu);
+    }
+  }
+}
+function vur(h, hasar, itme, yon, uc, oyuncuVurdu, kordu) {
+  h.can -= hasar;
+  A.parca(uc.x, uc.y, { n: kordu ? 6 : 14, hiz: kordu ? 50 : 110, renk: kordu ? [R.teal, '#fff'] : ['#fff', R.gold, '#ff8a1e'], omur: .35, yer: 0 });
+  A.ses(hasar > 12 ? 'agir' : 'vur'); A.sars(kordu ? 1 : 2 + hasar / 5);
+  if (oyuncuVurdu && !kordu) { kombo++; komboT = 1.4; yavas.dolu = Math.min(1, yavas.dolu + 0.04); }
+  if (kordu) { h.vx = itme * yon * 0.5; return; }
+  const agir = itme > 200 || h.can <= 0;
+  if (agir) { h.dus = { rot: 0, vr: yon * A.rnd(8, 14) }; h.dusT = 0; h.vx = itme * yon; h.vy = -A.rnd(160, 240); h.zemin = false; hal(h, 'ac'); }
+  else { h.vx = itme * yon; hal(h, 'ac'); }
+  if (h.can <= 0 && h !== o) { h.olu = true; if (!dusman.some(d => !d.olu)) { A.sinematik = 1.1; A.flas = .1; } }
+}
+function dusus(f, dt) {
+  f.dusT += dt; const d = f.dus;
+  if (!f.zemin) d.rot += d.vr * dt;
+  else { d.rot = A.yakin(d.rot, Math.sign(d.rot || 1) * Math.PI / 2, .25); f.vx *= 0.85; }
+  fizik(f, dt);
+  hedefPoz(f, POZ.ac, dt * 6);
+  if (f.olu) { if (f.zemin && f.dusT > 1.2) f.solgun -= dt * 1.5; return; }
+  if (f.zemin && f.dusT > (f === o ? .7 : 1.1)) { f.dus = null; hal(f, 'dur'); }
+}
+function fizik(f, dt) {
+  if (!f.zemin) f.vy += YER * dt;
+  f.x += f.vx * dt; f.y += f.vy * dt;
+  if (f.y >= ZEMIN) { if (!f.zemin && f.vy > 260 && f.dus) { A.sars(3); A.parca(f.x, ZEMIN, { n: 8, hiz: 50, renk: ['#9a9aaa', '#ddd'], aci: -1.57, yay: 2 }); A.ses('vur'); f.vy = -f.vy * 0.3; f.zemin = false; f.y = ZEMIN; return; } f.y = ZEMIN; f.vy = 0; f.zemin = true; }
+  else f.zemin = false;
+  if (f.x < SOL || f.x > SAG) {
+    if (f.dus && Math.abs(f.vx) > 150) { f.can -= 5; A.sars(4); A.ses('agir'); A.parca(f.x < SOL ? SOL : SAG, f.y - 15, { n: 16, hiz: 100, renk: [R.gold, '#fff', R.teal] }); if (f.can <= 0 && f !== o && !f.olu) f.olu = true; }
+    f.x = A.sinir(f.x, SOL, SAG); f.vx = -f.vx * 0.4;
+  }
+}
+function poz(f, dt) {
+  const hp = f.hal === 'dur' ? (f.zemin ? (Math.abs(f.vx) > 20 ? null : POZ.dur) : POZ.zip) : POZ[f.hal] || POZ.dur;
+  if (hp) hedefPoz(f, hp, dt * (SALDIRI[f.hal] ? 30 : 12));
+  else { f.adim += dt * 12; const s = Math.sin(f.adim); hedefPoz(f, { ...POZ.dur, tO: .55 * s, sO: .3 + .3 * Math.max(0, -s), tA: -.55 * s, sA: -.3 - .3 * Math.max(0, s), uO: .3 - .4 * s, uA: .3 + .4 * s, tor: .2 }, dt * 18); }
+}
+function yapayZeka(d, dt) {
+  d.ht += dt;
+  if (d.dus) { dusus(d, dt); return; }
+  if (d.olu) { fizik(d, dt); return; }
+  const t = d.t, fark = o.x - d.x, mesafe = Math.abs(fark);
+  if (!SALDIRI[d.hal] && d.hal !== 'hazir' && d.hal !== 'ac') d.yon = Math.sign(fark) || 1;
+  // sırayla saldırsınlar: oyuncuya en yakın iki kişi gelir, diğerleri biraz uzakta bekler
+  const yakinlar = dusman.filter(q => !q.olu && !q.dus).sort((a, b) => Math.abs(a.x - o.x) - Math.abs(b.x - o.x));
+  const sira = yakinlar.indexOf(d), istenen = sira < 2 ? t.menzil : 60 + sira * 20;
+  if (d.hal === 'hazir') { d.vx *= .7; if (d.ht > .32 - Math.min(.15, tur * .01)) { hal(d, Math.random() < .55 ? 'yum' : 'tek'); A.ses('kilic'); } }
+  else if (SALDIRI[d.hal]) { saldiriIsle(d, o.dus ? [] : [o]); if (d.zemin) d.vx *= .8; }
+  else if (d.hal === 'ac') { if (d.ht > .3) hal(d, 'dur'); d.vx *= .85; }
+  else if (d.hal === 'kor') { d.vx = 0; if (d.ht > .6) hal(d, 'dur'); }
+  else {
+    if (mesafe > istenen + 4) d.vx = Math.sign(fark) * t.hiz; else if (mesafe < istenen - 8) d.vx = -Math.sign(fark) * t.hiz * .6; else d.vx *= .6;
+    d.sayac -= dt;
+    if (t.zipla && d.zemin && Math.random() < dt * .5) { d.vy = -320; d.zemin = false; }
+    if (sira < 2 && mesafe < t.menzil + 8 && d.sayac <= 0 && !o.dus) { hal(d, 'hazir'); d.sayac = t.saldiri * A.rnd(.7, 1.3) / (1 + tur * .04); }
+    if (['yum', 'yum2', 'tek', 'ucan'].includes(o.hal) && mesafe < 34 && Math.random() < dt * (1 + tur * .25)) hal(d, 'kor');
+  }
+  if (t.patron && Math.random() < dt * .4 && mesafe > 60 && d.zemin) { // Voltaj: şimşek atılımı
+    d.vx = Math.sign(fark) * 360; hal(d, 'ucan'); d.vy = -80; d.zemin = false; A.ses('ates');
+  }
+  fizik(d, dt); poz(d, dt);
+}
+
+// --------- iskelet ---------
+function noktalar(f) {
+  const p = f.poz, y = f.yon, b = f.boy;
+  const kalca = { x: f.x, y: f.y - 20 * b };
+  const asagi = (o, a, l) => ({ x: o.x + Math.sin(a) * l * b * y, y: o.y + Math.cos(a) * l * b });
+  const omuz = { x: kalca.x + Math.sin(p.tor) * 14 * b * y, y: kalca.y - Math.cos(p.tor) * 14 * b };
+  const bas = { x: omuz.x + Math.sin(p.tor) * 6 * b * y, y: omuz.y - Math.cos(p.tor) * 6 * b };
+  const dirO = asagi(omuz, p.uO, 8), elO = asagi(dirO, p.fO, 8), dirA = asagi(omuz, p.uA, 8), elA = asagi(dirA, p.fA, 8);
+  const dizO = asagi(kalca, p.tO, 10), ayakO = asagi(dizO, p.sO, 10), dizA = asagi(kalca, p.tA, 10), ayakA = asagi(dizA, p.sA, 10);
+  return { kalca, omuz, bas, dirO, elO, dirA, elA, dizO, ayakO, dizA, ayakA };
+}
+function dovuscuCiz(f, renk) {
+  const n = noktalar(f);
+  g.save();
+  if (f.dus) { g.translate(f.x, f.y - 20 * f.boy); g.rotate(f.dus.rot); g.translate(-f.x, -(f.y - 20 * f.boy)); }
+  g.globalAlpha = f.solgun;
+  g.strokeStyle = renk; g.lineWidth = 3 * f.boy; g.lineCap = 'round'; g.lineJoin = 'round';
+  const cizgi = (...l) => { g.beginPath(); g.moveTo(l[0].x, l[0].y); for (const q of l.slice(1)) g.lineTo(q.x, q.y); g.stroke(); };
+  cizgi(n.omuz, n.dirA, n.elA); cizgi(n.kalca, n.dizA, n.ayakA);
+  cizgi(n.kalca, n.omuz); cizgi(n.kalca, n.dizO, n.ayakO); cizgi(n.omuz, n.dirO, n.elO);
+  g.fillStyle = renk; g.beginPath(); g.arc(n.bas.x, n.bas.y, 5 * f.boy, 0, 7); g.fill();
+  if (f === o) { g.fillStyle = R.fez; g.fillRect(n.bas.x - 4, n.bas.y - 9, 8, 5); g.fillStyle = R.must; g.fillRect(n.bas.x + 2 * f.yon, n.bas.y - 10, 1, 3); }
+  if (f.t?.patron) { g.strokeStyle = R.teal; g.lineWidth = 1; for (let i = 0; i < 3; i++) { g.beginPath(); let x = n.omuz.x + A.rnd(-8, 8), y = n.omuz.y + A.rnd(-8, 16); g.moveTo(x, y); for (let j = 0; j < 3; j++) { x += A.rnd(-5, 5); y += A.rnd(-5, 5); g.lineTo(x, y); } g.stroke(); } }
+  if (f.hal === 'hazir') { g.fillStyle = 'rgba(255,207,58,.8)'; g.beginPath(); g.arc(n.bas.x, n.bas.y - 12, 2 + (f.ht * 20 % 2), 0, 7); g.fill(); }
+  g.restore();
+  // can çubuğu (düşman)
+  if (f !== o && !f.olu && durum === 'oyun') { const w = 22 * f.boy; A.rect(f.x - w / 2, n.bas.y - 14, w, 3, '#000'); A.rect(f.x - w / 2, n.bas.y - 14, w * Math.max(0, f.can / f.mcan), 3, f.t.patron ? R.gold : R.fez); }
+}
+function ciz() {
+  const yv = yavas && yavas.acik;
+  // arena: beyaz laboratuvar
+  g.fillStyle = yv ? '#b8c8d8' : '#dcdce4'; g.fillRect(0, 0, W, H);
+  g.fillStyle = yv ? '#a8b8c8' : '#c8c8d4'; for (let x = 0; x < W; x += 60) g.fillRect(x + 20, 30, 24, 150);
+  g.fillStyle = '#9a9aaa'; g.fillRect(0, 180, W, 8); g.fillRect(0, ZEMIN, W, H - ZEMIN);
+  g.fillStyle = '#7a7a8a'; for (let x = 0; x < W; x += 24) g.fillRect(x, ZEMIN, 1, H - ZEMIN); g.fillRect(0, ZEMIN, W, 2);
+  g.fillStyle = '#5a5a6a'; g.fillRect(0, 0, SOL - 4, H); g.fillRect(SAG + 4, 0, W - SAG, H);
+  g.fillStyle = R.gold; for (let y = 10; y < ZEMIN; y += 20) { g.fillRect(SOL - 6, y, 2, 10); g.fillRect(SAG + 4, y, 2, 10); }
+  // gölgeler
+  for (const f of [o, ...dusman]) { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(f.x - 9, ZEMIN, 18, 3); }
+  for (const d of dusman) dovuscuCiz(d, d.t.renk);
+  dovuscuCiz(o, '#141418');
+  A.parcaCiz();
+  if (yv) { g.fillStyle = 'rgba(95,215,255,.08)'; g.fillRect(0, 0, W, H); }
+}
+function arayuz() {
+  if (durum === 'giris') return girisCiz();
+  // can
+  A.rect(8, 8, 124, 12, '#000'); A.rect(10, 10, 120 * Math.max(0, o.can / o.mcan), 8, o.can < 30 ? R.fez : '#3aa84a');
+  A.yaz('CAN', 12, 27, { boy: 8, renk: '#141418', golge: false });
+  A.rect(8, 34, 84, 8, '#000'); A.rect(10, 36, 80 * yavas.dolu, 4, yavas.acik ? '#fff' : R.teal);
+  A.yaz('AĞIR ÇEKİM', 96, 39, { boy: 10, font: 'px', renk: '#141418', golge: false });
+  A.yaz('TUR ' + tur + '/15', W / 2, 14, { boy: 8, hiza: 'center', renk: '#141418', golge: false });
+  if (kombo > 1) A.yaz(kombo + ' KOMBO!', W / 2, 32, { boy: 8 + Math.min(8, kombo), hiza: 'center', renk: R.fez });
+  if (mesajT > 0) A.yaz(mesajS, W / 2, 100, { boy: 16, hiza: 'center', renk: R.fez, golgeRenk: '#fff' });
+  if (durum === 'bitti' || durum === 'sampiyon') {
+    g.fillStyle = 'rgba(13,7,9,.82)'; g.fillRect(0, 0, W, H);
+    A.yaz(durum === 'bitti' ? 'NAKAVT!' : 'ŞAMPİYON!', W / 2, 80, { boy: 24, hiza: 'center', renk: durum === 'bitti' ? R.fez : R.gold });
+    A.yaz(durum === 'bitti' ? (tur - 1) + '. turu geçtin.' : 'Voltaj\'ı üç kez yendin, turnuva senin!', W / 2, 118, { boy: 12, font: 'px', hiza: 'center' });
+    A.yaz('En iyi: ' + kayit.tur + '. tur', W / 2, 136, { boy: 12, font: 'px', hiza: 'center', renk: R.dim });
+    if (A.dugme(W / 2 - 80, 160, 160, 28, 'TEKRAR') || A.tusYeni('Enter')) oyunKur();
+    if (A.dugme(W / 2 - 80, 196, 160, 24, 'ARCADE MENÜ', { renk: R.border, alt: R.ink2 })) A.menu();
+  }
+}
+function girisCiz() {
+  g.fillStyle = 'rgba(13,7,9,.78)'; g.fillRect(0, 0, W, H);
+  A.yaz('ÇÖP DÖVÜŞÜ', W / 2, 46, { boy: 24, hiza: 'center', renk: R.gold });
+  ['15 turluk turnuva. Her 5 turda patron Voltaj gelir.', 'Uçan tekme için havadayken TEKME. Düşmanı duvara fırlat!', 'Sarı ışık yanan rakip vurmak üzere: kaç ya da koru.', 'Ağır çekim çubuğu vurdukça dolar.']
+    .forEach((s, i) => A.yaz(s, W / 2, 84 + i * 15, { boy: 12, font: 'px', hiza: 'center' }));
+  A.yaz(A.dokunmatik ? '◀ ▶ yürü · ▲ zıpla · ▼ koru · YUM · TEK · YAV' : '← → yürü · ↑ zıpla · ↓ koru · Z yumruk · X tekme · C ağır çekim', W / 2, 152, { boy: 11, font: 'px', hiza: 'center', renk: R.teal });
+  if (A.dugme(W / 2 - 70, 172, 140, 30, 'DÖVÜŞ!') || A.tusYeni('Enter') || A.tusYeni('Space')) oyunKur();
+  if (kayit.tur) A.yaz('En iyi: ' + kayit.tur + '. tur', W / 2, 222, { boy: 11, font: 'px', hiza: 'center', renk: R.dim });
+}
+</script>
+</body></html>

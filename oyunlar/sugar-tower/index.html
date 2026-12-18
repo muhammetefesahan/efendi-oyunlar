@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sugar Tower</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, tatlı, oyuncak gibi
+   IDEA: şekerci vitrininde dönen bir lolipop kulesi
+   PICTURE: ekranın tamamı: parlak şeker halkalar, seken yüzlü top
+   COLOUR and TYPE: Efendi koyusu (ink) zemin, şeker renkleri, altın vurgu; Lilita One + Nunito
+   LAYOUT: tam ekran 3D, üstte ince bilgi şeridi, ortada kartlar */
+:root{--ink:#0d0709;--ink2:#1a0d10;--cream:#fff1d2;--gold:#ffcf3a;--fez:#c8322b;--dim:#a8958c}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;background:linear-gradient(180deg,#6cc4f5 0%,#9fd9fb 45%,#d4effd 100%);color:var(--cream);font:600 16px/1.4 Nunito,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 0;display:flex;align-items:center;gap:12px;pointer-events:none;z-index:2}
+.pill{font-family:'Lilita One',sans-serif;font-size:20px;background:rgba(26,13,16,.72);border:1px solid #3a1a1e;padding:6px 14px;border-radius:999px;white-space:nowrap;backdrop-filter:blur(6px)}
+#bar{flex:1;height:12px;background:rgba(26,13,16,.72);border:1px solid #3a1a1e;border-radius:99px;overflow:hidden}
+#fill{height:100%;width:0;background:linear-gradient(90deg,#ff5d73,#ffcf3a,#5fe0b0,#5fd7ff,#b28dff);border-radius:99px;transition:width .35s cubic-bezier(.3,1.4,.5,1)}
+#mute{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:1px solid #3a1a1e;background:rgba(26,13,16,.72);color:var(--cream);font-size:18px;cursor:pointer}
+#score{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:0;right:0;text-align:center;font-family:'Lilita One',sans-serif;font-size:44px;color:var(--cream);text-shadow:0 3px 0 rgba(30,70,110,.45),0 0 18px rgba(30,70,110,.25);pointer-events:none;z-index:2}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.pop{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);font-family:'Lilita One',sans-serif;font-size:42px;white-space:nowrap;text-shadow:0 4px 0 rgba(0,0,0,.4);animation:pop 1s ease-out forwards}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.4)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}30%{transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-120%) scale(1)}}
+#hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 34px);text-align:center;font-size:17px;color:#fff;text-shadow:0 2px 6px rgba(30,70,110,.6);opacity:.95;pointer-events:none;z-index:2;transition:opacity .6s}
+#hint b{display:inline-block;animation:sway 1.6s ease-in-out infinite;font-size:28px}
+@keyframes sway{0%,100%{transform:translateX(-26px)}50%{transform:translateX(26px)}}
+.card{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;background:rgba(13,7,9,.55);backdrop-filter:blur(3px);padding:24px;transition:opacity .4s}
+.card.off{opacity:0;pointer-events:none}
+.box{width:min(360px,100%);text-align:center;background:linear-gradient(180deg,#2a1419,#1a0d10);border:1px solid #3a1a1e;border-radius:28px;padding:30px 24px 26px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.box h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:50px;line-height:1.05;margin-bottom:6px;background:linear-gradient(180deg,#fff1d2,#ffcf3a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.box p{color:var(--dim);font-size:16px;margin:10px 0 22px}
+.dots{display:flex;gap:8px;justify-content:center;margin:12px 0 4px}
+.dots i{width:18px;height:18px;border-radius:50%;box-shadow:inset -3px -4px 0 rgba(0,0,0,.18),inset 3px 3px 0 rgba(255,255,255,.35)}
+button.go{font-family:'Lilita One',sans-serif;font-size:24px;color:#1a0d10;background:linear-gradient(180deg,#ffe07a,#ffcf3a 50%,#c8962a);border:0;border-radius:18px;padding:14px 38px;min-height:56px;cursor:pointer;box-shadow:0 6px 0 #8a6318,0 12px 24px rgba(0,0,0,.35)}
+button.go:active{transform:translateY(4px);box-shadow:0 2px 0 #8a6318}
+button:focus-visible{outline:3px solid #5fd7ff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){#hint b{animation:none}}
+</style>
+</head>
+<body>
+<div id="hud"><div class="pill" id="lvl">Tower 1</div><div id="bar"><div id="fill"></div></div><button id="mute" aria-label="Sound on/off">♪</button></div>
+<div id="score">0</div>
+<div id="fx"></div>
+<div id="hint"><b>☝</b><br>spin the tower with your finger</div>
+<div class="card" id="start"><div class="box">
+  <h1>Sugar Tower</h1>
+  <div class="dots"><i style="background:#ff5d73"></i><i style="background:#ffcf3a"></i><i style="background:#5fe0b0"></i><i style="background:#5fd7ff"></i><i style="background:#b28dff"></i></div>
+  <p>Spin the tower. When the ball lands on its own color, the candy melts away. No rush, no penalty.</p>
+  <button class="go" id="play">Play</button>
+</div></div>
+<div class="card off" id="win"><div class="box">
+  <h1 id="wt">Melted!</h1>
+  <p id="ws">The tower is all gone.</p>
+  <button class="go" id="next">Next tower</button>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+{
+const $ = s => document.getElementById(s);
+THREE.ColorManagement.legacyMode = false; // hex colors show exactly as picked (no washed-out look)
+// rainbow of fruits; the first three come first, so early towers are easy to tell apart
+const COLS = ['#ff1f3d','#ffdd1a','#3ddc3a','#1e7bff','#9b3dff','#ff8a00'];
+const NAMES = ['Strawberry','Banana','Kiwi','Blueberry','Grape','Orange'];
+const NC = COLS.length;
+const SEG = 8, SA = Math.PI*2/SEG, RIN = 0.95, ROUT = 2.35, H = 0.42, BEV = 0.06, GAP = 2.3;
+const BR = 0.36, BZ = 1.65, G = -30, BOUNCE = Math.sqrt(2*30*2.0);
+let level = 1; try { level = +localStorage.getItem('sekerKule.level') || 1 } catch(e) {}
+
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.NoToneMapping; // full candy colors, same as the app icon
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xbfe6fc, 26, 60);
+const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 200);
+
+// candy shine: small generated environment
+{
+  const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene();
+  es.background = new THREE.Color(0x9fd9fb);
+  const box = (c, x, y, z, s) => { const m = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), new THREE.MeshBasicMaterial({color:c})); m.position.set(x,y,z); es.add(m) };
+  box(0xfff1d2, 4, 6, 6, 4); box(0xffcf3a, -6, 3, 2, 3); box(0x5fd7ff, -2, 2, -7, 4); box(0xff8fa0, 6, -2, -3, 3);
+  scene.environment = pm.fromScene(es, 0.04).texture;
+}
+scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x6a3a4a, 0.35));
+const key = new THREE.DirectionalLight(0xfff4e0, 1.05); key.position.set(4, 8, 7); scene.add(key);
+const rim = new THREE.DirectionalLight(0xbfe8ff, 0.9); rim.position.set(-6, 3, -6); scene.add(rim);
+const camLight = new THREE.PointLight(0xffcf3a, 0.25, 14); scene.add(camLight);
+
+// ---------- textures ----------
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t }
+const stripeTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#fff6e6'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff4f5e';
+  for (let i = -2; i < 4; i++) { g.beginPath(); g.moveTo(i*128, h); g.lineTo(i*128+64, h); g.lineTo(i*128+64+256, 0); g.lineTo(i*128+256, 0); g.fill() }
+});
+stripeTex.wrapS = stripeTex.wrapT = THREE.RepeatWrapping;
+const blobTex = canvasTex(128, 128, (g) => { const r = g.createRadialGradient(64,64,0,64,64,64); r.addColorStop(0,'rgba(0,0,0,.55)'); r.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0,0,128,128) });
+const dotTex = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32,32,0,32,32,32); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(.4,'rgba(255,255,255,.35)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0,0,64,64) });
+
+// ---------- materials / geometry ----------
+const candy = (c, o) => new THREE.MeshPhysicalMaterial(Object.assign({color:c, envMapIntensity:.3, roughness:.32, clearcoat:.8, clearcoatRoughness:.12}, o));
+const MAT = COLS.map(candy);
+const CHOC = candy('#5a2e22', {roughness:.45, clearcoat:.5, clearcoatRoughness:.25});
+const PAINT = candy('#fff3e2');
+const STAR = candy('#ffc21a', {emissive:'#ff9d00', emissiveIntensity:.18});
+const BOMB = candy('#3b2456');
+const segMat = s => s.t === 'x' ? CHOC : s.t === 's' ? STAR : s.t === 'b' ? BOMB : MAT[s.c];
+const GEM = COLS.map(c => new THREE.MeshPhysicalMaterial({color:c, emissive:c, emissiveIntensity:.5, roughness:.1, clearcoat:1}));
+const segGeo = (() => {
+  const s = new THREE.Shape(), a0 = 0.035, a1 = SA - 0.035, n = 10;
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1-a0)*i/n; i ? s.lineTo(Math.cos(a)*ROUT, Math.sin(a)*ROUT) : s.moveTo(Math.cos(a)*ROUT, Math.sin(a)*ROUT) }
+  for (let i = n; i >= 0; i--) { const a = a0 + (a1-a0)*i/n; s.lineTo(Math.cos(a)*RIN, Math.sin(a)*RIN) }
+  const g = new THREE.ExtrudeGeometry(s, {depth:H, bevelEnabled:true, bevelThickness:BEV, bevelSize:BEV, bevelSegments:4, curveSegments:12});
+  g.rotateX(-Math.PI/2); return g;
+})();
+const gemGeo = new THREE.OctahedronGeometry(0.2);
+
+// ---------- special segments: a flat logo on top + a floating 3D token ----------
+const rr = (g, x, y, w, r) => { g.beginPath(); g.moveTo(x+r, y); g.arcTo(x+w, y, x+w, y+w, r); g.arcTo(x+w, y+w, x, y+w, r); g.arcTo(x, y+w, x, y, r); g.arcTo(x, y, x+w, y, r); g.fill() };
+const ICON = {
+  p: (g, col) => { // paint drop
+    g.fillStyle = col; g.beginPath(); g.moveTo(128, 30); g.bezierCurveTo(150, 80, 200, 120, 200, 162); g.arc(128, 162, 72, 0, Math.PI); g.bezierCurveTo(56, 120, 106, 80, 128, 30); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(100, 160, 14, 26, -.35, 0, 7); g.fill();
+    g.fillStyle = col; for (const [x,y,r] of [[40,70,14],[220,80,11],[30,200,9],[226,210,13]]) { g.beginPath(); g.arc(x,y,r,0,7); g.fill() }
+  },
+  x: g => { // chocolate bar, one piece bitten off
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      if (i === 2 && j === 0) continue; const x = 22 + i*74, y = 22 + j*74;
+      g.fillStyle = '#7a4030'; rr(g, x, y, 64, 10);
+      g.fillStyle = '#9a5640'; rr(g, x+8, y+8, 48, 7);
+      g.fillStyle = 'rgba(255,230,210,.35)'; g.fillRect(x+12, y+12, 30, 6);
+    }
+    g.fillStyle = '#7a4030'; g.beginPath(); g.arc(206, 32, 30, 0, 7); g.fill();
+  },
+  s: g => { // star
+    g.fillStyle = '#fff6c8'; g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i*Math.PI/5, r = i % 2 ? 50 : 112; g.lineTo(128 + Math.cos(a)*r, 136 + Math.sin(a)*r) }
+    g.closePath(); g.fill();
+    g.fillStyle = '#ffffff'; for (const [x,y,r] of [[40,40,8],[220,60,6],[214,214,9],[44,206,6]]) { g.beginPath(); g.arc(x,y,r,0,7); g.fill() }
+  },
+  b: g => { // polka dots + boom
+    g.fillStyle = '#ff6fae'; for (const [x,y,r] of [[40,40,16],[210,44,13],[36,214,12],[222,214,16],[128,232,9],[30,128,8],[226,128,8]]) { g.beginPath(); g.arc(x,y,r,0,7); g.fill() }
+    const burst = (r1, r2, n, col) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < n*2; i++) { const a = i*Math.PI/n, r = i % 2 ? r1 : r2; g.lineTo(128 + Math.cos(a)*r, 128 + Math.sin(a)*r) } g.fill() };
+    burst(56, 100, 10, '#ff8a1a'); burst(36, 66, 10, '#ffd23a'); g.fillStyle = '#fff6d0'; g.beginPath(); g.arc(128,128,24,0,7); g.fill();
+  },
+};
+const decalGeo = new THREE.PlaneGeometry(1.05, 1.05); decalGeo.rotateX(-Math.PI/2); decalGeo.rotateY(-Math.PI/2);
+const decalMat = (k, col) => new THREE.MeshBasicMaterial({map:canvasTex(256, 256, g => ICON[k](g, col)), transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2});
+const DECAL = {p:COLS.map(c => decalMat('p', c)), x:decalMat('x'), s:decalMat('s'), b:decalMat('b')};
+function addDecal(m, s) { // child of the segment, so it wobbles and melts with it
+  const d = new THREE.Mesh(decalGeo, s.t === 'p' ? DECAL.p[s.c] : DECAL[s.t]);
+  d.position.set(Math.cos(SA/2)*1.65, H + BEV + .004, -Math.sin(SA/2)*1.65); d.rotation.y = SA/2; m.add(d);
+}
+const TOK = (() => {
+  const dropMat = COLS.map(c => candy(c, {emissive:c, emissiveIntensity:.15}));
+  const sph = new THREE.SphereGeometry(.26, 24, 16), cone = new THREE.ConeGeometry(.226, .36, 24, 1, true); cone.translate(0, .3, 0);
+  const hiGeo = new THREE.SphereGeometry(.06, 10, 8), hiMat = new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.85});
+  const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI/2 + i*Math.PI/5, r = i % 2 ? .17 : .4; i ? st.lineTo(Math.cos(a)*r, Math.sin(a)*r) : st.moveTo(Math.cos(a)*r, Math.sin(a)*r) }
+  const starGeo = new THREE.ExtrudeGeometry(st, {depth:.12, bevelEnabled:true, bevelThickness:.06, bevelSize:.05, bevelSegments:3}); starGeo.center();
+  const starMat = candy('#ffc21a', {emissive:'#ffb000', emissiveIntensity:.35, metalness:.2});
+  const bombGeo = new THREE.SphereGeometry(.3, 24, 16), bombMat = candy('#2c1f3d', {clearcoat:1});
+  const neckGeo = new THREE.CylinderGeometry(.1, .11, .1, 16), neckMat = candy('#55456b');
+  const fuseGeo = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(.16,.3,0), new THREE.Vector3(.24,.5,0), new THREE.Vector3(.38,.46,0)), 10, .025, 6), fuseMat = candy('#f2d39b', {roughness:.8, clearcoat:0});
+  const sparkGeo = new THREE.IcosahedronGeometry(.08, 0), sparkMat = new THREE.MeshBasicMaterial({color:0xffd23a});
+  const glowGeo = new THREE.SphereGeometry(.13, 12, 8), glowMat = new THREE.MeshBasicMaterial({color:0xff7a1a, transparent:true, opacity:.45});
+  const M = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o };
+  return {
+    p: c => { const g = new THREE.Group(); g.add(M(sph, dropMat[c]), M(cone, dropMat[c])); const h = M(hiGeo, hiMat, -.1, .08, .2); h.scale.set(.8, 1.4, .6); g.add(h); g.scale.setScalar(.9); return g },
+    s: () => { const g = new THREE.Group(), m = M(starGeo, starMat); m.rotation.x = -.45; g.add(m); return g },
+    b: () => { const g = new THREE.Group(); g.add(M(bombGeo, bombMat)); const n = M(neckGeo, neckMat, .13, .26, 0); n.rotation.z = -.5; g.add(n, M(fuseGeo, fuseMat)); const sp = M(sparkGeo, sparkMat, .39, .47, 0), gl = M(glowGeo, glowMat, .39, .47, 0); g.add(sp, gl); g.userData.spark = gl;
+      const h = M(hiGeo, hiMat, -.12, .12, .24); h.scale.set(.8, 1.3, .5); g.add(h); g.scale.setScalar(.85); return g },
+  };
+})();
+const dropGeo = new THREE.SphereGeometry(1, 10, 8);
+const ringTop = i => -i*GAP + H + BEV;
+
+// ---------- tower ----------
+const tower = new THREE.Group(); scene.add(tower);
+let rings = [], N = 0, K = 3, base, pole;
+const rnd = (a, b) => a + Math.random()*(b-a), ri = n => Math.floor(Math.random()*n);
+const shuffle = a => { for (let i = a.length-1; i > 0; i--) { const j = ri(i+1); [a[i], a[j]] = [a[j], a[i]] } return a };
+
+function build() {
+  while (tower.children.length) tower.remove(tower.children[0]);
+  K = Math.min(3 + Math.floor((level-1)/3), NC);
+  N = Math.min(12 + level*2, 40);
+  rings = [];
+  const ph = N*GAP + 6;
+  stripeTex.repeat.set(2, ph/3);
+  pole = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, ph, 40, 1, true), new THREE.MeshPhysicalMaterial({map:stripeTex, roughness:.3, clearcoat:1, clearcoatRoughness:.15}));
+  pole.position.y = -ph/2 + 4; tower.add(pole);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.9, 32, 16, 0, Math.PI*2, 0, Math.PI/2), MAT[0]); cap.position.y = 4; tower.add(cap);
+  for (let i = 0; i < N; i++) {
+    const grp = new THREE.Group(); grp.position.y = -i*GAP; grp.rotation.y = Math.random()*Math.PI*2; tower.add(grp);
+    const list = [...Array(K).keys()].map(c => ({t:'c', c}));
+    const sp = Math.random();
+    if (level >= 2 && sp < .08 && i < N - 1) list.push({t:'s', c:-1});        // star: instant Sugar rush
+    else if (level >= 2 && sp < .16 && i < N - 3) list.push({t:'b', c:-1});   // bomb: blasts 3 rings
+    else if (sp < .4) list.push({t:'p', c:ri(K)});                            // paint: new ball color
+    const choc = level >= 2 ? ri(Math.min(3, 1 + Math.floor(level/2))) : 0;
+    for (let k = 0; k < Math.min(choc, SEG - list.length); k++) list.push({t:'x', c:-1});
+    while (list.length < SEG) list.push({t:'c', c:ri(K)});
+    shuffle(list);
+    const segs = list.map((d, j) => {
+      const m = new THREE.Mesh(segGeo, d.t === 'x' ? CHOC : d.t === 'p' ? PAINT : d.t === 'c' ? MAT[d.c] : segMat(d));
+      m.rotation.y = j*SA; grp.add(m);
+      const s = {...d, m, j, wob:0, mt:-1};
+      if (d.t !== 'c') addDecal(m, d);
+      if (TOK[d.t]) { const g = TOK[d.t](d.c); const a = (j+.5)*SA; g.position.set(Math.cos(a)*1.65, H+.55, -Math.sin(a)*1.65); grp.add(g); s.gem = g }
+      return s;
+    });
+    rings.push({grp, segs, melt:false, t:0, hit:0});
+  }
+  base = new THREE.Group(); base.position.y = -N*GAP; tower.add(base);
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 3.1, .6, 48), new THREE.MeshPhysicalMaterial({color:0xffcf3a, metalness:.6, roughness:.25, clearcoat:1})); b.position.y = .05; base.add(b);
+  for (let k = 0; k < 12; k++) { const a = k/12*Math.PI*2, d = new THREE.Mesh(gemGeo, GEM[k%NC]); d.position.set(Math.cos(a)*2.6, .45, Math.sin(a)*2.6); base.add(d) }
+  tower.rotation.y = 0;
+}
+const baseTop = () => -N*GAP + 0.35;
+
+// ---------- ball ----------
+const ball = new THREE.Group(); scene.add(ball);
+const ballMat = candy(COLS[0]); ballMat.emissive = new THREE.Color(0);
+const body = new THREE.Mesh(new THREE.SphereGeometry(BR, 32, 24), ballMat); ball.add(body);
+const eyeM = new THREE.MeshBasicMaterial({color:0x1a0d10}), whiteM = new THREE.MeshBasicMaterial({color:0xffffff});
+const blushM = new THREE.MeshBasicMaterial({color:0xff7f9a, transparent:true, opacity:.6});
+const eyes = [-1, 1].map(s => { const e = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 8), eyeM); e.position.set(s*.12, .07, BR*.9); const w = new THREE.Mesh(new THREE.SphereGeometry(.016, 8, 6), whiteM); w.position.set(.015, .02, .04); e.add(w); ball.add(e); return e });
+[-1, 1].forEach(s => { const b = new THREE.Mesh(new THREE.SphereGeometry(.055, 12, 8), blushM); b.scale.set(1, .55, .3); b.position.set(s*.21, -.04, BR*.86); ball.add(b) });
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map:blobTex, transparent:true, depthWrite:false}));
+shadow.rotation.x = -Math.PI/2; scene.add(shadow);
+const B = {y:0, vy:0, c:0, idx:0, fall:false, combo:0, fever:0, sq:0, blink:2, happy:0, won:false, trail:0};
+function setColor(c) { B.c = c; ballMat.color.set(COLS[c]); ballMat.emissive.set(0) }
+
+// ---------- particles ----------
+// all drops and confetti are two instanced meshes: 2 draw calls, no objects created mid-game
+const parts = [], PMAX = 360;
+const confGeo = new THREE.BoxGeometry(1, .5, .12);
+const mkIM = (geo, n) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({roughness:.3, envMapIntensity:.3}), n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; for (let i = 0; i < n; i++) m.setColorAt(i, new THREE.Color(1, 1, 1)); m.count = 0; scene.add(m); return m };
+const dropIM = mkIM(dropGeo, PMAX), confIM = mkIM(confGeo, 200);
+const dum = new THREE.Object3D();
+function drop(pos, vel, mat, size, life, spin) {
+  if (parts.length >= PMAX) parts.shift();
+  parts.push({p:pos, v:vel, col:mat.color, life, max:life, size, spin, rx:0, rz:0});
+}
+// soft clouds behind the tower, kept faint so the candy stays in front
+const cloudTex = canvasTex(256, 128, (g) => {
+  const puff = (x, y, r) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.6, 'rgba(255,255,255,.85)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, Math.PI*2); g.fill() };
+  puff(70, 78, 40); puff(118, 58, 50); puff(170, 74, 42); puff(205, 86, 30); puff(45, 90, 28); puff(130, 92, 40);
+});
+const clouds = new THREE.Group(); scene.add(clouds);
+for (let i = 0; i < 26; i++) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex, transparent:true, opacity:rnd(.3, .5), depthWrite:false, fog:false}));
+  const w = rnd(8, 16); sp.scale.set(w, w/2, 1); sp.position.set(rnd(-22, 22), rnd(-22, 22), rnd(-26, -10)); sp.userData.v = rnd(.15, .45);
+  clouds.add(sp);
+}
+
+// ---------- audio ----------
+let ac = null, muted = false; try { muted = localStorage.getItem('sekerKule.mute') === '1' } catch(e) {}
+$('mute').textContent = muted ? '×' : '♪';
+function tone(f, d, type = 'sine', v = .15, f2 = 0, delay = 0) {
+  if (!ac || muted) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02);
+}
+const PENTA = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms) } catch(e) {} };
+
+// ---------- ui ----------
+let score = 0, melted = 0;
+function pop(text, color) { const d = document.createElement('div'); d.className = 'pop'; d.textContent = text; d.style.color = color; $('fx').appendChild(d); setTimeout(() => d.remove(), 1000) }
+function hud() { $('lvl').textContent = 'Tower ' + level; $('fill').style.width = (melted/N*100) + '%'; $('score').textContent = score }
+
+function startLevel() {
+  build(); melted = 0; B.idx = 0; B.y = ringTop(0) + 3; B.vy = 0; B.combo = 0; B.fever = 0; B.won = false; B.fall = false;
+  setColor(ri(K)); camY = ringTop(0) + 1.5; parts.length = 0; hud();
+  renderer.compile(scene, camera); // build shaders now, not in the middle of a fall
+}
+
+// ---------- game logic ----------
+const tmp = new THREE.Vector3();
+function segUnder(r) {
+  tmp.set(0, 0, BZ); r.grp.worldToLocal(tmp);
+  let a = Math.atan2(-tmp.z, tmp.x); if (a < 0) a += Math.PI*2;
+  return r.segs[Math.floor(a/SA) % SEG];
+}
+function surface() { return B.idx < N ? ringTop(B.idx) : baseTop() }
+const ballPos = new THREE.Vector3();
+
+function splash(mat, n, sp) {
+  for (let i = 0; i < n; i++) { const a = Math.random()*Math.PI*2; drop(ballPos.clone().setY(B.y - BR*.8), new THREE.Vector3(Math.cos(a)*sp*rnd(.5,1), rnd(2, 5), Math.sin(a)*sp*rnd(.5,1)), mat, rnd(.05, .1), rnd(.5, .8)) }
+}
+function meltRing(r, hitSeg) {
+  r.melt = true; r.t = 0; r.hit = hitSeg.j;
+  r.segs.forEach(s => { const d = Math.min(Math.abs(s.j - hitSeg.j), SEG - Math.abs(s.j - hitSeg.j)); s.mt = d ? -d*.045 : .25 });
+}
+function land(vIn) {
+  B.sq = 1;
+  if (B.idx >= N) { // reached the base
+    B.vy = BOUNCE*.6;
+    if (!B.won) win();
+    return;
+  }
+  const r = rings[B.idx], s = segUnder(r);
+  const match = s.t !== 'x' && (B.fever > 0 || s.t !== 'c' || s.c === B.c);
+  if (match) {
+    if (s.t === 'p') { setColor(s.c); pop(NAMES[s.c] + '!', COLS[s.c]); tone(1320, .25, 'triangle', .12, 1760) }
+    B.combo = B.fall ? B.combo + 1 : 1;
+    splash(s.t === 'p' ? MAT[s.c] : segMat(s), 12, 3.2);
+    // keep falling with the speed it had: no stop-and-go while passing through rings
+    meltRing(r, s); melted++; B.idx++; B.fall = true;
+    if (s.t === 'b') { // bomb: the next two rings go too
+      for (let k = 0; k < 2 && B.idx < N; k++) { const r2 = rings[B.idx]; meltRing(r2, segUnder(r2)); melted++; B.idx++ }
+      pop('Boom!', '#ff8a1a'); tone(90, .5, 'sawtooth', .12, 40); tone(180, .35, 'square', .05, 60); buzz(40);
+      for (let k = 0; k < 40; k++) { const a = Math.random()*Math.PI*2, v = rnd(3, 8); drop(ballPos.clone(), new THREE.Vector3(Math.cos(a)*v, rnd(1, 7), Math.sin(a)*v), [BOMB, STAR, MAT[ri(NC)]][k%3], rnd(.08, .16), rnd(.6, 1.1)) }
+    } B.vy = Math.min(vIn*.8, -4); B.happy = .5; B.sq = .45;
+    score += 10*B.combo; hud();
+    tone(PENTA[Math.min(B.combo - 1, PENTA.length - 1)], .35, 'sine', .16); tone(PENTA[Math.min(B.combo + 1, PENTA.length - 1)], .3, 'triangle', .05, 0, .06);
+    buzz(12);
+    if (s.t === 's') { B.fever = 3; pop('Sugar rush!', '#ffc21a'); tone(784, .5, 'triangle', .1, 1568); tone(1175, .5, 'triangle', .06, 2350, .08) }
+    else if (B.fever > 0) { B.fever--; if (!B.fever) setColor(B.c) }
+    else if (B.combo >= 3) { B.fever = 3; pop('Sugar rush!', '#ffcf3a'); tone(784, .5, 'triangle', .1, 1568) }
+    else if (B.combo === 2) pop('x2', COLS[B.c]);
+  } else {
+    B.vy = BOUNCE; B.fall = false; B.combo = 0; s.wob = 1;
+    tone(s.t === 'x' ? 150 : 330, .18, 'sine', .14, s.t === 'x' ? 110 : 200); buzz(6);
+    splash(segMat(s), 4, 1.4);
+  }
+}
+function win() {
+  B.won = true; tone(523, .3); tone(659, .3, 'sine', .15, 0, .12); tone(784, .3, 'sine', .15, 0, .24); tone(1047, .6, 'triangle', .14, 0, .36); buzz(30);
+  const p = new THREE.Vector3(0, baseTop(), 0);
+  for (let i = 0; i < 140; i++) { const a = Math.random()*Math.PI*2, s = rnd(2, 7); drop(p.clone().add(new THREE.Vector3(Math.cos(a)*2, 0, Math.sin(a)*2)), new THREE.Vector3(Math.cos(a)*s, rnd(6, 14), Math.sin(a)*s), MAT[i%NC], rnd(.12, .2), rnd(1.6, 2.6), true) }
+  setTimeout(() => {
+    $('wt').textContent = ['Melted!', 'So sweet!', 'Delicious!', 'Sugar-tastic!'][level % 4];
+    $('ws').textContent = `Tower ${level} cleared · ${score} points`; $('win').classList.remove('off');
+  }, 1300);
+}
+
+// ---------- input ----------
+// no text selection, magnifier or copy menu when a finger rests on the screen
+const stop = e => e.preventDefault();
+document.addEventListener('contextmenu', stop); document.addEventListener('selectstart', stop);
+document.addEventListener('touchstart', e => { if (!e.target.closest('button')) e.preventDefault() }, {passive:false});
+document.addEventListener('touchmove', stop, {passive:false});
+let drag = false, lastX = 0, rotV = 0, moved = 0;
+const cv = renderer.domElement;
+cv.addEventListener('pointerdown', e => { drag = true; lastX = e.clientX; rotV = 0; cv.setPointerCapture(e.pointerId) });
+cv.addEventListener('pointermove', e => {
+  if (!drag) return; const dx = e.clientX - lastX; lastX = e.clientX;
+  const d = dx * 0.012 * (420 / Math.max(innerWidth, 320) * .9 + .2); tower.rotation.y += d; rotV = d*60;
+  moved += Math.abs(dx); if (moved > 60) $('hint').style.opacity = 0;
+});
+const up = () => { drag = false };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') rotV = -4; if (e.key === 'ArrowRight') rotV = 4 });
+$('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '×' : '♪'; try { localStorage.setItem('sekerKule.mute', muted ? '1' : '0') } catch(e) {} };
+let running = false;
+$('play').onclick = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch(e) {} $('start').classList.add('off'); running = true; tone(660, .2); tone(990, .3, 'sine', .12, 0, .1) };
+$('next').onclick = () => { level++; try { localStorage.setItem('sekerKule.level', level) } catch(e) {} $('win').classList.add('off'); startLevel() };
+
+// ---------- loop ----------
+let camY = 0, last = performance.now(), T = 0;
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+const ease = t => 1 - Math.pow(1 - t, 3);
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last)/1000, 1/20); last = now; T += dt;
+  // tower inertia
+  if (!drag) { tower.rotation.y += rotV*dt; rotV *= Math.pow(.04, dt) }
+  // ball physics
+  if (running) {
+    // small fixed steps: same speed on every phone, never skips a ring
+    const n = Math.ceil(dt/(1/120)), h = dt/n;
+    for (let k = 0; k < n; k++) {
+      B.vy += G*h; B.y += B.vy*h;
+      const s = surface();
+      if (B.y - BR <= s && B.vy < 0) { const v = B.vy; B.y = s + BR; land(v) }
+    }
+  } else { B.y = ringTop(0) + BR + Math.abs(Math.sin(T*2.6))*1.6 }
+  ballPos.set(0, B.y, BZ); ball.position.copy(ballPos);
+  // squash, blink, face
+  B.sq = Math.max(0, B.sq - dt*5);
+  const sq = Math.sin(B.sq*Math.PI)*.28 * (B.sq > 0 ? 1 : 0), st = Math.min(Math.abs(B.vy)/40, .15);
+  ball.scale.set(1 + sq - st*.5, 1 - sq + st, 1 + sq - st*.5);
+  B.blink -= dt; if (B.blink < 0) B.blink = rnd(2, 4.5);
+  B.happy = Math.max(0, B.happy - dt);
+  const ey = B.blink < .12 ? .15 : B.happy > 0 ? .35 : 1; eyes.forEach(e => e.scale.y = ey);
+  ball.rotation.y = Math.sin(T*1.3)*.15;
+  if (B.fever > 0) { ballMat.color.setHSL((T*.9)%1, .85, .62); ballMat.emissive.setHSL((T*.9)%1, .9, .3) }
+  // trail
+  B.trail -= dt;
+  if (running && (B.vy < -7 || B.fever > 0) && B.trail < 0) { B.trail = .025; drop(new THREE.Vector3(rnd(-.1,.1), B.y + .2, BZ + rnd(-.1,.1)), new THREE.Vector3(0, 1, 0), B.fever > 0 ? MAT[ri(NC)] : MAT[B.c], rnd(.06, .11), .35) }
+  // shadow
+  const sy = surface(), hgt = B.y - sy; shadow.position.set(0, sy + .02, BZ); shadow.scale.setScalar(Math.max(.3, 1.1 - hgt*.12)); shadow.material.opacity = Math.max(.15, 1 - hgt*.15);
+  // rings
+  for (let ri2 = 0; ri2 < rings.length; ri2++) {
+    const r = rings[ri2];
+    if (!r.grp.parent) continue;
+    // draw only rings near the ball; the rest are hidden in the dark anyway
+    r.grp.visible = r.melt || (ri2 >= B.idx - 2 && ri2 <= B.idx + 9);
+    if (!r.grp.visible) continue;
+    for (const s of r.segs) {
+      if (s.gem) { s.gem.rotation.y += dt*(s.t === 'b' ? .8 : 2); s.gem.position.y = H + .55 + Math.sin(T*3 + s.j)*.08; if (s.gem.userData.spark) s.gem.userData.spark.scale.setScalar(.8 + Math.random()*.6) }
+      if (s.wob > 0) { s.wob = Math.max(0, s.wob - dt*3); const w = Math.sin(s.wob*14)*s.wob*.12; s.m.scale.set(1 + w*.4, 1 - w, 1 + w*.4) }
+    }
+    if (!r.melt) continue;
+    r.t += dt; let done = true;
+    for (const s of r.segs) {
+      s.mt += dt; if (s.mt < 0) { done = false; continue }
+      if (!s.dripped) { s.dripped = true; const a = (s.j + .5)*SA;
+        for (let k = 0; k < 3; k++) { const rr = rnd(RIN + .2, ROUT); tmp.set(Math.cos(a + rnd(-.3, .3))*rr, H, -Math.sin(a)*rr); r.grp.localToWorld(tmp);
+          const out = new THREE.Vector3(tmp.x, 0, tmp.z).normalize().multiplyScalar(rnd(1, 3)); out.y = rnd(.5, 2.5);
+          drop(tmp.clone(), out, s.t === 'p' ? GEM[s.c] : segMat(s), rnd(.08, .16), rnd(.9, 1.4)) } }
+      // melt like a drop: shrink toward the pole and sink, then vanish (no flat sheet left behind)
+      const k = Math.min(s.mt/.34, 1), e = ease(k);
+      const sc = 1 - e*.55; s.m.scale.set(sc, Math.max(.001, 1 - e), sc); s.m.position.y = -e*.6;
+      if (k >= 1) s.m.visible = false;
+      if (s.gem) s.gem.scale.setScalar(1 - e);
+      if (k < 1) done = false;
+    }
+    if (done) tower.remove(r.grp);
+  }
+  // particles
+  let nd = 0, nc = 0;
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i]; p.life -= dt; if (p.life <= 0) continue;
+    p.v.y += (p.spin ? -14 : -18)*dt; p.p.addScaledVector(p.v, dt);
+    const f = p.life/p.max; dum.position.copy(p.p);
+    if (p.spin) { p.rx += dt*8; p.rz += dt*5; dum.rotation.set(p.rx, 0, p.rz); p.v.multiplyScalar(Math.pow(.5, dt)); dum.scale.setScalar(p.size*Math.min(1, f*3)); dum.updateMatrix(); confIM.setMatrixAt(nc, dum.matrix); confIM.setColorAt(nc++, p.col) }
+    else { const sp = Math.min(p.v.length()*.08, 1.2); dum.rotation.set(0, 0, 0); dum.scale.set(p.size*f, p.size*f*(1 + sp), p.size*f); dum.updateMatrix(); dropIM.setMatrixAt(nd, dum.matrix); dropIM.setColorAt(nd++, p.col) }
+  }
+  for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1);
+  for (const [im, n] of [[dropIM, nd], [confIM, nc]]) { im.count = n; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true }
+  // camera
+  // follow the ball itself on the way down, so the camera glides instead of jumping ring to ring
+  const tgt = B.won ? baseTop() + 1.6 : Math.min(surface() + 1.6, B.y + 1.3);
+  camY += (tgt - camY)*(1 - Math.pow(tgt < camY ? .0008 : .025, dt));
+  const asp = camera.aspect, dist = Math.max(9.5, 2.85/(Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*asp));
+  camera.position.set(Math.sin(T*.3)*.25, camY + dist*.42, dist);
+  camera.lookAt(0, camY - 1.4, 0);
+  camLight.position.set(0, camY + 3, 5);
+  clouds.position.y = camY*.6; for (const c of clouds.children) { c.position.x += c.userData.v*dt; if (c.position.x > 26) c.position.x = -26; const wy = clouds.position.y + c.position.y; if (wy > camY + 22) c.position.y -= 44; else if (wy < camY - 22) c.position.y += 44 }
+  renderer.render(scene, camera);
+}
+startLevel(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

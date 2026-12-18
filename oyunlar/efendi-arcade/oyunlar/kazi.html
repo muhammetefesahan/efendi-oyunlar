@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Derin Kazı</title>
+<link rel="stylesheet" href="../ortak/motor.css">
+</head><body>
+<script src="../ortak/motor.js"></script>
+<script>
+'use strict';
+// DERİN KAZI — yerin altına kaz, cevher topla, yüzeyde sat, makineni yükselt, en dipteki Altın Fes'i bul.
+const { W, H, R } = A, g = A.g;
+const T = 12, KOL = 40, SAT = 262, YUZEY = 5;          // kare boyu, sütun, satır, yüzey satırı
+const BOS = 0, TOP = 1, TAS = 2, LAV = 3, GAZ = 4, FES = 5, SERT = 6;
+const CEVHER = [ // id 10+
+  { ad: 'Kömür', renk: '#2a2a2a', isik: '#555', deger: 15, min: 6, p: .10 },
+  { ad: 'Demir', renk: '#9a6b4a', isik: '#d4a07a', deger: 35, min: 14, p: .07 },
+  { ad: 'Bakır', renk: '#d06a2a', isik: '#ffa05a', deger: 70, min: 28, p: .055 },
+  { ad: 'Gümüş', renk: '#b8c4cc', isik: '#ffffff', deger: 140, min: 50, p: .045 },
+  { ad: 'Altın', renk: '#ffcf3a', isik: '#fff3a0', deger: 280, min: 80, p: .035 },
+  { ad: 'Zümrüt', renk: '#2fcf6a', isik: '#9affc0', deger: 550, min: 115, p: .028 },
+  { ad: 'Yakut', renk: '#e0204a', isik: '#ff8aa0', deger: 1000, min: 150, p: .022 },
+  { ad: 'Elmas', renk: '#5fd7ff', isik: '#e0fbff', deger: 2000, min: 190, p: .016 },
+  { ad: 'Fosil', renk: '#e8dcc0', isik: '#fff', deger: 3500, min: 120, p: .002 },
+];
+const YUK = { // yükseltmeler: 6 seviye
+  matkap: { ad: 'Matkap', fiyat: [0, 400, 1500, 4500, 12000, 30000], deger: [1, 1.5, 2.2, 3, 4.2, 6] },
+  depo: { ad: 'Yakıt Deposu', fiyat: [0, 300, 1200, 3500, 9000, 22000], deger: [10, 15, 25, 40, 60, 100] },
+  govde: { ad: 'Gövde', fiyat: [0, 500, 1800, 5000, 13000, 28000], deger: [10, 17, 30, 50, 80, 120] },
+  kargo: { ad: 'Kargo', fiyat: [0, 350, 1300, 4000, 10000, 25000], deger: [7, 12, 20, 32, 50, 80] },
+  motor: { ad: 'Motor', fiyat: [0, 450, 1600, 4800, 12500, 30000], deger: [1, 1.2, 1.45, 1.7, 2, 2.4] },
+  sogutma: { ad: 'Isı Kalkanı', fiyat: [0, 900, 3000, 8000, 18000, 40000], deger: [0, .3, .5, .7, .85, .95] },
+};
+let dunya, isik, k, durum, panel, mesajlar, kayit, kamY, enDerin;
+
+function kayitYukle() {
+  kayit = A.oku('kazi', null) || { para: 50, sev: { matkap: 0, depo: 0, govde: 0, kargo: 0, motor: 0, sogutma: 0 }, dinamit: 1, isinlan: 0, rekor: 0, kazandi: false };
+}
+function kaydet() { A.yazKayit('kazi', kayit); }
+const dg = ad => YUK[ad].deger[kayit.sev[ad]];
+
+function dunyaKur() {
+  dunya = new Uint8Array(KOL * SAT);
+  for (let y = 0; y < SAT; y++) for (let x = 0; x < KOL; x++) {
+    let t = BOS;
+    if (y >= YUZEY) {
+      t = TOP; const d = y - YUZEY, r = Math.random();
+      let birikim = 0;
+      for (let i = CEVHER.length - 1; i >= 0; i--) {
+        const c = CEVHER[i]; if (d < c.min) continue;
+        const p = c.p * Math.min(1.6, 1 + (d - c.min) / 120);
+        if (r < birikim + p) { t = 10 + i; break; } birikim += p;
+      }
+      if (t === TOP) {
+        const r2 = Math.random();
+        if (d > 4 && r2 < 0.05 + d / 2200) t = TAS;
+        else if (d > 60 && r2 < 0.05 + d / 2200 + 0.012 + d / 9000) t = LAV;
+        else if (d > 30 && r2 < 0.05 + d / 2200 + 0.03) t = GAZ;
+      }
+      if (d < 2 && t !== TOP) t = TOP;
+    }
+    if (y >= SAT - 2) t = SERT;
+    dunya[y * KOL + x] = t;
+  }
+  // mağaraları oy
+  for (let i = 0; i < 70; i++) {
+    let cx = A.ri(2, KOL - 3), cy = A.ri(YUZEY + 12, SAT - 12); const n = A.ri(4, 14);
+    for (let j = 0; j < n; j++) { set(cx, cy, BOS); if (Math.random() < .5) set(cx + 1, cy, BOS); cx += A.ri(-1, 1); cy += A.ri(-1, 1); }
+  }
+  // en dipte Altın Fes
+  const fx = A.ri(10, 30); set(fx, SAT - 3, FES);
+  for (let x = fx - 2; x <= fx + 2; x++) if (x !== fx) set(x, SAT - 3, SERT);
+  set(fx, SAT - 4, TAS);
+  isik = new Float32Array(KOL * SAT);
+}
+const al = (x, y) => (x < 0 || x >= KOL || y < 0) ? SERT : y >= SAT ? SERT : dunya[y * KOL + x];
+const set = (x, y, t) => { if (x >= 0 && x < KOL && y >= 0 && y < SAT) dunya[y * KOL + x] = t; };
+const kati = t => t !== BOS;
+function sertlik(t) {
+  if (t === TOP) return 0.22; if (t === GAZ) return 0.3; if (t === LAV) return 0.4; if (t === FES) return 2;
+  if (t >= 10) return 0.3 + (t - 10) * 0.06; return 99;
+}
+
+function yeniTur() {
+  k = { x: 20 * T, y: (YUZEY - 1) * T, vx: 0, vy: 0, yakit: dg('depo'), can: dg('govde'), kargo: [], kaz: null, yon: 1, pervane: 0, isi: 0 };
+  kamY = 0; panel = null; durum = 'oyun';
+}
+function mesaj(s, renk = R.cream) { mesajlar.push({ s, renk, t: 2.6 }); if (mesajlar.length > 4) mesajlar.shift(); }
+
+const BINALAR = [
+  { ad: 'YAKIT', x0: 1, x1: 7, renk: '#c8322b', tip: 'yakit' },
+  { ad: 'PAZAR', x0: 14, x1: 20, renk: '#2236c8', tip: 'pazar' },
+  { ad: 'ATÖLYE', x0: 30, x1: 38, renk: '#c8962a', tip: 'atolye' },
+];
+
+A.basla({
+  kur() {
+    kayitYukle(); dunyaKur(); mesajlar = []; enDerin = 0; yeniTur(); durum = 'giris';
+    A.tuslar([
+      { id: 'sol', l: '◀', x: 34, y: 228, r: 24, k: ['ArrowLeft', 'KeyA'] },
+      { id: 'sag', l: '▶', x: 92, y: 228, r: 24, k: ['ArrowRight', 'KeyD'] },
+      { id: 'asagi', l: '▼', x: 388, y: 232, r: 24, k: ['ArrowDown', 'KeyS'] },
+      { id: 'yukari', l: '▲', x: 446, y: 200, r: 24, k: ['ArrowUp', 'KeyW', 'Space'] },
+    ]);
+  },
+  guncelle(dt) {
+    for (const m of mesajlar) m.t -= dt; mesajlar = mesajlar.filter(m => m.t > 0);
+    if (durum !== 'oyun' || panel) return;
+    const motor = dg('motor'), sol = A.bas('sol'), sag = A.bas('sag'), as = A.bas('asagi'), yu = A.bas('yukari');
+    // kazma devam ediyor
+    if (k.kaz) {
+      const z = k.kaz; z.t += dt * dg('matkap') / sertlik(z.tip);
+      const hx = z.tx * T + 1, hy = z.ty * T + 1;
+      k.x = A.yakin(z.sx, hx, Math.min(1, z.t)); k.y = A.yakin(z.sy, hy, Math.min(1, z.t));
+      k.yakit -= dt * 0.11;
+      if (Math.random() < .5) A.parca(k.x + 5 + z.dx * 6, k.y + 5 + z.dy * 6, { n: 1, hiz: 40, renk: z.tip >= 10 ? [CEVHER[z.tip - 10].renk, '#6b4a2a'] : ['#6b4a2a', '#4a3020'], omur: .4 });
+      if (A.t % 0.12 < dt) A.ses('kaz');
+      if (z.t >= 1) { kazBitti(z); k.kaz = null; }
+      kontrol(); return;
+    }
+    const zeminde = kati(al(Math.floor((k.x + 1) / T), Math.floor((k.y + 11) / T))) || kati(al(Math.floor((k.x + 9) / T), Math.floor((k.y + 11) / T)));
+    // yatay
+    const hiz = 70 * motor;
+    if (sol) { k.vx -= 500 * dt; k.yon = -1; } else if (sag) { k.vx += 500 * dt; k.yon = 1; } else k.vx *= zeminde ? 0.7 : 0.95;
+    k.vx = A.sinir(k.vx, -hiz, hiz);
+    // uçuş / yerçekimi
+    if (yu) { k.vy -= 520 * motor * dt; k.yakit -= dt * 0.16; k.pervane += dt * 30; if (Math.random() < .6) A.parca(k.x + 5, k.y + 11, { n: 1, aci: 1.57, yay: .6, hiz: 60, renk: ['#ffcf3a', '#ff8a1e', '#fff'], omur: .3, yer: 0 }); }
+    k.vy += 340 * dt; k.vy = A.sinir(k.vy, -110 * motor, 260);
+    if (sol || sag || yu) k.yakit -= dt * 0.05; else k.yakit -= dt * 0.015;
+    // kazma başlat
+    const tx = Math.floor((k.x + 5) / T), ty = Math.floor((k.y + 5) / T);
+    if (zeminde && k.vy >= 0 && k.vy < 30) {
+      if (as && !sol && !sag) kazBasla(tx, ty + 1, 0, 1);
+      else if (sol && kati(al(Math.floor((k.x - 1) / T), ty)) && Math.abs((k.y + 1) - ty * T - 1) < 4) kazBasla(Math.floor((k.x - 1) / T), ty, -1, 0);
+      else if (sag && kati(al(Math.floor((k.x + 11) / T), ty)) && Math.abs((k.y + 1) - ty * T - 1) < 4) kazBasla(Math.floor((k.x + 11) / T), ty, 1, 0);
+      if (k.kaz) return;
+    }
+    hareket(dt);
+    kontrol();
+  },
+  ciz,
+  arayuz,
+});
+
+function kazBasla(tx, ty, dx, dy) {
+  const t = al(tx, ty);
+  if (t === BOS) return;
+  if (t === TAS || t === SERT) { if (A.t % 0.5 < A.dt) mesaj(t === TAS ? 'Taş! Dinamit lazım.' : 'Burası kazılmaz.', R.dim); return; }
+  if (tx < 0 || tx >= KOL) return;
+  k.kaz = { tx, ty, dx, dy, t: 0, sx: k.x, sy: k.y, tip: t }; k.vx = 0; k.vy = 0;
+}
+function kazBitti(z) {
+  const t = z.tip; set(z.tx, z.ty, BOS);
+  if (t >= 10) {
+    if (k.kargo.length >= dg('kargo')) { mesaj('Kargo dolu! Yüzeye dön.', R.fez); A.ses('kotu'); }
+    else { const c = CEVHER[t - 10]; k.kargo.push(t - 10); mesaj('+1 ' + c.ad + ' (' + c.deger + ' ₺)', c.isik); A.ses('para'); A.parca(k.x + 5, k.y + 5, { n: 10, hiz: 50, renk: [c.renk, c.isik], omur: .5, yer: 0 }); }
+  } else if (t === GAZ) {
+    hasar(4 + (z.ty - YUZEY) / 25, 'Gaz cebi patladı!'); A.patlat(k.x + 5, k.y + 5, 1.4); A.ses('patla');
+  } else if (t === LAV) {
+    hasar(Math.max(0.5, (3 + (z.ty - YUZEY) / 30) * (1 - dg('sogutma'))), 'Lav! Isı kalkanı al.'); A.parca(k.x + 5, k.y + 5, { n: 20, hiz: 70, renk: ['#ff5a1e', '#ffcf3a', '#c8322b'], omur: .7 }); A.ses('ates');
+  } else if (t === FES) {
+    durum = 'zafer'; kayit.kazandi = true; kayit.para += 50000; kaydet(); A.ses('iyi'); A.patlat(k.x + 5, k.y + 5, 2.5);
+  }
+}
+function hasar(n, s) {
+  k.can -= n; A.sars(3 + n); mesaj(s + ' -' + n.toFixed(1), R.fez); A.ses('vur');
+}
+function hareket(dt) {
+  // x ekseni
+  let nx = k.x + k.vx * dt;
+  if (bloklu(nx, k.y)) { nx = k.vx > 0 ? Math.floor((nx + 10) / T) * T - 10.01 : Math.ceil(nx / T) * T + 0.01; k.vx = 0; }
+  k.x = A.sinir(nx, 0, KOL * T - 10);
+  // y ekseni
+  let ny = k.y + k.vy * dt;
+  if (bloklu(k.x, ny)) {
+    if (k.vy > 0) {
+      if (k.vy > 175) { hasar(((k.vy - 175) / 22) * (1.1 - dg('govde') / 130), 'Sert iniş!'); }
+      ny = Math.floor((ny + 10) / T) * T - 10.01;
+    } else ny = Math.ceil(ny / T) * T + 0.01;
+    k.vy = 0;
+  }
+  k.y = Math.max(-40, ny);
+}
+function bloklu(x, y) {
+  for (const [ax, ay] of [[x, y], [x + 9.9, y], [x, y + 9.9], [x + 9.9, y + 9.9]]) if (kati(al(Math.floor(ax / T), Math.floor(ay / T)))) return true;
+  return false;
+}
+function kontrol() {
+  const derin = Math.max(0, Math.floor(k.y / T) - YUZEY + 1);
+  if (derin > enDerin) enDerin = derin;
+  if (derin > kayit.rekor) { kayit.rekor = derin; }
+  if (k.can <= 0) { durum = 'kaza'; A.patlat(k.x + 5, k.y + 5, 2); A.ses('patla'); kayit.para = Math.floor(kayit.para * 0.9); kaydet(); }
+  else if (k.yakit <= 0) { k.yakit = 0; durum = 'yakit'; A.ses('kotu'); kayit.para = Math.floor(kayit.para * 0.85); kaydet(); }
+}
+function bina() {
+  if (k.y > (YUZEY - 1) * T + 2) return null;
+  const tx = (k.x + 5) / T;
+  return BINALAR.find(b => tx >= b.x0 && tx <= b.x1) || null;
+}
+
+// ---------------- çizim ----------------
+const gok = (() => { const c = document.createElement('canvas'); c.width = W; c.height = YUZEY * T + 60; const x = c.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 0, c.height); gr.addColorStop(0, '#1a0d2a'); gr.addColorStop(.6, '#6a2a3a'); gr.addColorStop(1, '#e07a3a'); x.fillStyle = gr; x.fillRect(0, 0, W, c.height);
+  for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(255,241,210,' + Math.random() * .8 + ')'; x.fillRect(Math.random() * W, Math.random() * 30, 1, 1); }
+  x.fillStyle = '#3a1a28'; for (let i = 0; i < W; i += 4) { const h = 14 + Math.sin(i * .03) * 8 + Math.sin(i * .11) * 4; x.fillRect(i, c.height - 60 - h + 20, 4, h + 40); }
+  return c; })();
+function kareCiz(t, x, y, tx, ty) {
+  const d = ty - YUZEY, kar = ((tx * 7 + ty * 13) % 5);
+  const toprak = d < 40 ? ['#7a4a2a', '#6b3f22', '#8a5530'] : d < 110 ? ['#5a3a3a', '#4e3030', '#664444'] : d < 180 ? ['#3a2a40', '#32233a', '#44334a'] : ['#2a2030', '#221a28', '#33283a'];
+  if (t === TOP || t >= 10 || t === GAZ) {
+    g.fillStyle = toprak[kar % 3]; g.fillRect(x, y, T, T);
+    g.fillStyle = toprak[(kar + 1) % 3]; g.fillRect(x + (kar * 3) % 9, y + (kar * 5) % 9, 2, 2);
+    if (ty === YUZEY) { g.fillStyle = '#3a8a2a'; g.fillRect(x, y, T, 3); g.fillStyle = '#5aaa3a'; g.fillRect(x + kar, y, 2, 2); }
+    if (t >= 10) {
+      const c = CEVHER[t - 10];
+      if (t === 18) { g.fillStyle = c.renk; g.fillRect(x + 3, y + 5, 7, 2); g.fillRect(x + 2, y + 3, 2, 6); g.fillRect(x + 9, y + 4, 2, 4); }
+      else { g.fillStyle = c.renk; g.fillRect(x + 2, y + 3, 4, 4); g.fillRect(x + 7, y + 6, 3, 3); g.fillRect(x + 4, y + 8, 3, 2); g.fillStyle = c.isik; g.fillRect(x + 2, y + 3, 1, 1); g.fillRect(x + 7, y + 6, 1, 1); }
+    }
+    if (t === GAZ) { g.fillStyle = 'rgba(160,220,90,.35)'; g.fillRect(x + 2, y + 2, 8, 8); g.fillStyle = '#9adc5a'; g.fillRect(x + 4 + (A.t * 3 | 0) % 3, y + 4, 1, 1); }
+  } else if (t === TAS) {
+    g.fillStyle = '#5a5560'; g.fillRect(x, y, T, T); g.fillStyle = '#7a7580'; g.fillRect(x + 1, y + 1, 6, 4); g.fillRect(x + 6, y + 6, 5, 4); g.fillStyle = '#3a3540'; g.fillRect(x, y + 11, T, 1); g.fillRect(x + 11, y, 1, T);
+  } else if (t === LAV) {
+    const f = Math.sin(A.t * 4 + tx) * .5 + .5;
+    g.fillStyle = '#c8322b'; g.fillRect(x, y, T, T); g.fillStyle = f > .5 ? '#ff8a1e' : '#ffcf3a'; g.fillRect(x + 2, y + 2 + (f * 3 | 0), 4, 2); g.fillRect(x + 7, y + 7 - (f * 2 | 0), 3, 2);
+  } else if (t === SERT) {
+    g.fillStyle = '#1a1418'; g.fillRect(x, y, T, T); g.fillStyle = '#2a2228'; g.fillRect(x + 2, y + 2, 3, 3);
+  } else if (t === FES) {
+    g.fillStyle = '#2a2030'; g.fillRect(x, y, T, T);
+    const p = Math.sin(A.t * 5) * 1.5;
+    g.fillStyle = R.gold; g.fillRect(x + 3, y + 3 + p, 6, 6); g.fillRect(x + 2, y + 8 + p, 8, 2); g.fillStyle = '#fff3a0'; g.fillRect(x + 4, y + 4 + p, 1, 3); g.fillStyle = R.must; g.fillRect(x + 8, y + 2 + p, 1, 3);
+  }
+}
+function binaCiz(b, oy) {
+  const x = b.x0 * T, w = (b.x1 - b.x0 + 1) * T, h = 34, y = YUZEY * T - h - oy;
+  g.fillStyle = '#2a1a1c'; g.fillRect(x, y, w, h); g.fillStyle = b.renk; g.fillRect(x - 2, y - 6, w + 4, 8);
+  g.fillStyle = '#ffcf3a'; for (let i = x + 6; i < x + w - 6; i += 14) g.fillRect(i, y + 8, 6, 6);
+  g.fillStyle = '#120a0c'; g.fillRect(x + w / 2 - 6, y + h - 14, 12, 14);
+  A.yaz(b.ad, x + w / 2, y - 2, { boy: 8, hiza: 'center', renk: R.cream });
+}
+function makineCiz(x, y) {
+  const yon = k.yon;
+  // gövde
+  g.fillStyle = R.fezD; g.fillRect(x, y + 3, 10, 6); g.fillStyle = R.fez; g.fillRect(x, y + 3, 10, 4);
+  g.fillStyle = R.teal; g.fillRect(x + (yon > 0 ? 5 : 1), y + 4, 4, 2); // cam
+  g.fillStyle = '#222'; g.fillRect(x, y + 9, 10, 2); g.fillStyle = '#555'; g.fillRect(x + 1 + ((A.t * 20) | 0) % 2, y + 9, 2, 1); g.fillRect(x + 6 + ((A.t * 20) | 0) % 2, y + 9, 2, 1);
+  // pervane
+  const p = Math.sin(k.pervane) * 5; g.fillStyle = '#ddd'; g.fillRect(x + 5 - Math.abs(p), y, Math.abs(p) * 2 + 1, 1); g.fillRect(x + 5, y + 1, 1, 2);
+  // matkap
+  const z = k.kaz; g.fillStyle = '#c8c8c8';
+  const titre = z ? ((A.t * 40) | 0) % 2 : 0;
+  if (z && z.dy > 0) { g.fillRect(x + 3, y + 11, 4, 2); g.fillRect(x + 4, y + 13 + titre, 2, 1); }
+  else if (z && z.dx !== 0) { const mx = z.dx > 0 ? x + 10 : x - 3; g.fillRect(mx, y + 5, 3, 3); g.fillRect(z.dx > 0 ? mx + 3 + titre : mx - 1 - titre, y + 6, 1, 1); }
+  else { g.fillRect(x + (yon > 0 ? 10 : -2), y + 6, 2, 2); }
+  // fes (Efendi'nin işareti)
+  g.fillStyle = R.fez; g.fillRect(x + 3, y - 1, 3, 2);
+}
+function ciz() {
+  // kamera
+  const hedef = k.y - H * 0.42; kamY = A.yakin(kamY, Math.max(-20, hedef), 0.15); A.kam.y = kamY; A.kam.x = 0;
+  const oy = Math.round(kamY);
+  g.fillStyle = '#0d0709'; g.fillRect(0, 0, W, H);
+  if (oy < YUZEY * T + 60) g.drawImage(gok, 0, -oy - 60 + 0);
+  for (const b of BINALAR) binaCiz(b, oy);
+  const y0 = Math.max(0, Math.floor(oy / T)), y1 = Math.min(SAT - 1, Math.floor((oy + H) / T) + 1);
+  for (let ty = y0; ty <= y1; ty++) {
+    if (ty < YUZEY) continue;
+    // mağara arka planı
+    g.fillStyle = '#1a0f10'; g.fillRect(0, ty * T - oy, W, T);
+    for (let tx = 0; tx < KOL; tx++) { const t = dunya[ty * KOL + tx]; if (t !== BOS) kareCiz(t, tx * T, ty * T - oy, tx, ty); }
+  }
+  makineCiz(Math.round(k.x), Math.round(k.y - oy));
+  A.parcaCiz();
+  // karanlık + fener
+  const derin = k.y / T - YUZEY;
+  if (derin > 3) {
+    const kar = Math.min(0.94, (derin - 3) / 70);
+    const lx = k.x + 5, ly = k.y - oy + 5, r = 70 + 30 * (1 - kar);
+    const gr = g.createRadialGradient(lx, ly, 8, lx, ly, r);
+    gr.addColorStop(0, 'rgba(5,2,4,0)'); gr.addColorStop(1, 'rgba(5,2,4,' + kar + ')');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  }
+  if (durum === 'giris') girisCiz();
+}
+function cubuk(x, y, w, oran, renk, etiket) {
+  A.rect(x, y, w, 7, '#000'); A.rect(x + 1, y + 1, (w - 2) * A.sinir(oran, 0, 1), 5, oran < .25 && (A.t * 4 | 0) % 2 ? '#fff' : renk);
+  A.yaz(etiket, x, y - 6, { boy: 10, font: 'px', renk: R.cream });
+}
+function arayuz() {
+  if (durum === 'giris') return;
+  // üst şerit
+  g.fillStyle = 'rgba(13,7,9,.78)'; g.fillRect(0, 0, W, 26);
+  cubuk(6, 14, 70, k.yakit / dg('depo'), '#ff8a1e', 'YAKIT');
+  cubuk(84, 14, 70, k.can / dg('govde'), '#5fd76a', 'GÖVDE');
+  const kd = k.kargo.length, km = dg('kargo');
+  A.yaz('KARGO ' + kd + '/' + km, 162, 9, { boy: 10, font: 'px', renk: kd >= km ? R.fez : R.cream });
+  A.yaz(kayit.para.toLocaleString('tr-TR') + ' ₺', 162, 20, { boy: 10, font: 'px', renk: R.gold });
+  const derin = Math.max(0, Math.floor(k.y / T) - YUZEY + 1);
+  A.yaz('DERİNLİK ' + derin * 3 + ' m', 250, 9, { boy: 10, font: 'px' });
+  A.yaz('REKOR ' + kayit.rekor * 3 + ' m', 250, 20, { boy: 10, font: 'px', renk: R.dim });
+  // eşyalar
+  if (durum === 'oyun' && !panel) {
+    if (A.dugme(340, 4, 54, 18, '💥 ' + kayit.dinamit, { font: 'px', boy: 10, pasif: !kayit.dinamit, renk: R.border, alt: R.ink2 }) || (A.tusYeni('KeyX') && kayit.dinamit)) dinamit();
+    if (A.dugme(398, 4, 54, 18, '🛸 ' + kayit.isinlan, { font: 'px', boy: 10, pasif: !kayit.isinlan, renk: R.border, alt: R.ink2 }) || (A.tusYeni('KeyC') && kayit.isinlan)) isinlan();
+    const b = bina();
+    if (b && Math.abs(k.vy) < 1 && !k.kaz) {
+      if (A.dugme(W / 2 - 60, 60, 120, 24, b.ad + ' → GİR', { renk: b.renk }) || A.tusYeni('Enter') || A.tusYeni('KeyE')) { panel = b.tip; A.ses('tik'); }
+    }
+  }
+  // mesajlar
+  mesajlar.forEach((m, i) => A.yaz(m.s, W / 2, 98 + i * 13, { boy: 11, font: 'px', hiza: 'center', renk: m.renk }));
+  if (panel) panelCiz();
+  if (durum === 'kaza' || durum === 'yakit') kazaCiz();
+  if (durum === 'zafer') zaferCiz();
+}
+function dinamit() {
+  if (!kayit.dinamit) return; kayit.dinamit--; kaydet();
+  const cx = Math.floor((k.x + 5) / T), cy = Math.floor((k.y + 5) / T);
+  for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) {
+    const t = al(x, y); if (t === SERT || t === FES || y < YUZEY || (x - cx) ** 2 + (y - cy) ** 2 > 6) continue; set(x, y, BOS);
+  }
+  A.patlat(k.x + 5, k.y + 5, 2.5); A.ses('patla'); mesaj('BOOM! Etraf temizlendi.', R.gold);
+}
+function isinlan() {
+  if (!kayit.isinlan) return; kayit.isinlan--; kaydet();
+  A.parca(k.x + 5, k.y + 5, { n: 30, hiz: 80, renk: [R.teal, '#fff'], yer: 0 });
+  k.x = 20 * T; k.y = (YUZEY - 1) * T - 4; k.vx = k.vy = 0; k.kaz = null; A.ses('iyi'); mesaj('Yüzeye ışınlandın!', R.teal);
+}
+function panelCiz() {
+  g.fillStyle = 'rgba(13,7,9,.9)'; g.fillRect(0, 0, W, H);
+  A.kutu(40, 30, 400, 212);
+  const kapat = () => { panel = null; kaydet(); };
+  if (panel === 'yakit') {
+    A.yaz('⛽ YAKIT İSTASYONU', 240, 48, { boy: 8, hiza: 'center', renk: R.gold });
+    const eksikY = dg('depo') - k.yakit, eksikC = dg('govde') - k.can;
+    const fy = Math.ceil(eksikY * 6), fc = Math.ceil(eksikC * 22);
+    A.yaz('Depo: ' + k.yakit.toFixed(1) + ' / ' + dg('depo') + ' lt', 70, 76, { boy: 12, font: 'px' });
+    A.yaz('Gövde: ' + k.can.toFixed(1) + ' / ' + dg('govde'), 70, 96, { boy: 12, font: 'px' });
+    if (A.dugme(70, 116, 160, 26, 'DOLDUR ' + fy + '₺', { font: 'px', boy: 12, pasif: fy < 1 || kayit.para < 1 })) {
+      const al = Math.min(fy, kayit.para); kayit.para -= al; k.yakit = Math.min(dg('depo'), k.yakit + al / 6); A.ses('para');
+    }
+    if (A.dugme(250, 116, 160, 26, 'TAMİR ' + fc + '₺', { font: 'px', boy: 12, pasif: fc < 1 || kayit.para < 1 })) {
+      const al = Math.min(fc, kayit.para); kayit.para -= al; k.can = Math.min(dg('govde'), k.can + al / 22); A.ses('para');
+    }
+    A.yaz('Dinamit (5×5 alanı patlatır, taşı da kırar)', 70, 162, { boy: 11, font: 'px', renk: R.dim });
+    if (A.dugme(70, 172, 160, 24, 'DİNAMİT 250₺', { font: 'px', boy: 12, pasif: kayit.para < 250 })) { kayit.para -= 250; kayit.dinamit++; A.ses('para'); }
+    if (A.dugme(250, 172, 160, 24, 'IŞINLANMA 600₺', { font: 'px', boy: 12, pasif: kayit.para < 600 })) { kayit.para -= 600; kayit.isinlan++; A.ses('para'); }
+  } else if (panel === 'pazar') {
+    A.yaz('💰 CEVHER PAZARI', 240, 48, { boy: 8, hiza: 'center', renk: R.gold });
+    const say = {}; for (const c of k.kargo) say[c] = (say[c] || 0) + 1;
+    let top = 0, i = 0;
+    for (const [c, n] of Object.entries(say)) {
+      const cv = CEVHER[c]; top += cv.deger * n;
+      const y = 70 + (i % 7) * 16, x = i < 7 ? 70 : 250;
+      A.rect(x, y - 4, 8, 8, cv.renk); A.yaz(cv.ad + ' ×' + n + ' = ' + (cv.deger * n) + '₺', x + 14, y, { boy: 11, font: 'px' }); i++;
+    }
+    if (!i) A.yaz('Kargon boş. Aşağı in, kaz!', 240, 100, { boy: 12, font: 'px', hiza: 'center', renk: R.dim });
+    if (A.dugme(140, 184, 200, 26, 'HEPSİNİ SAT +' + top + '₺', { font: 'px', boy: 12, pasif: !top, renk: '#2236c8', alt: '#141f80' })) {
+      kayit.para += top; k.kargo = []; A.ses('iyi'); A.parca(240, 150, { n: 30, hiz: 90, renk: [R.gold, '#fff'], kamera: false });
+    }
+  } else if (panel === 'atolye') {
+    A.yaz('🔧 ATÖLYE', 240, 46, { boy: 8, hiza: 'center', renk: R.gold });
+    Object.keys(YUK).forEach((ad, i) => {
+      const y = 62 + i * 25, s = kayit.sev[ad], u = YUK[ad];
+      A.yaz(u.ad, 60, y + 9, { boy: 12, font: 'px' });
+      for (let j = 0; j < 5; j++) A.rect(170 + j * 12, y + 5, 9, 8, j < s ? R.gold : '#3a2a2c');
+      if (s >= 5) A.yaz('TAM', 300, y + 9, { boy: 8, renk: R.gold });
+      else if (A.dugme(240, y, 160, 20, (u.fiyat[s + 1]).toLocaleString('tr-TR') + '₺', { font: 'px', boy: 11, pasif: kayit.para < u.fiyat[s + 1] })) {
+        kayit.para -= u.fiyat[s + 1]; kayit.sev[ad]++; A.ses('iyi');
+        if (ad === 'depo') k.yakit = dg('depo'); if (ad === 'govde') k.can = dg('govde');
+      }
+    });
+  }
+  A.yaz(kayit.para.toLocaleString('tr-TR') + ' ₺', 60, 222, { boy: 8, renk: R.gold });
+  if (A.dugme(330, 212, 96, 22, 'KAPAT', { renk: R.border, alt: R.ink2 }) || A.tusYeni('KeyQ')) kapat();
+}
+function kazaCiz() {
+  g.fillStyle = 'rgba(13,7,9,.85)'; g.fillRect(0, 0, W, H);
+  A.yaz(durum === 'kaza' ? 'MAKİNE PATLADI!' : 'YAKIT BİTTİ!', W / 2, 80, { boy: 16, hiza: 'center', renk: R.fez });
+  A.yaz('Kurtarma ekibi seni yüzeye çıkardı. Kargo kayboldu,', W / 2, 116, { boy: 12, font: 'px', hiza: 'center' });
+  A.yaz('paranın bir kısmı masrafa gitti.', W / 2, 132, { boy: 12, font: 'px', hiza: 'center' });
+  if (A.dugme(W / 2 - 80, 160, 160, 28, 'DEVAM')) { yeniTur(); kaydet(); }
+}
+function zaferCiz() {
+  g.fillStyle = 'rgba(13,7,9,.85)'; g.fillRect(0, 0, W, H);
+  A.yaz('ALTIN FES BULUNDU!', W / 2, 72, { boy: 16, hiza: 'center', renk: R.gold });
+  A.yaz('Dünyanın dibine indin, efsane oldun. +50.000 ₺', W / 2, 108, { boy: 12, font: 'px', hiza: 'center' });
+  A.yaz('Yeni dünya seni bekliyor: cevherler yeniden doğdu.', W / 2, 126, { boy: 12, font: 'px', hiza: 'center', renk: R.dim });
+  if (A.dugme(W / 2 - 80, 160, 160, 28, 'YENİ DÜNYA')) { dunyaKur(); yeniTur(); kaydet(); }
+}
+function girisCiz() {
+  g.fillStyle = 'rgba(13,7,9,.8)'; g.fillRect(0, 0, W, H);
+  A.yaz('DERİN KAZI', W / 2, 52, { boy: 24, hiza: 'center', renk: R.gold });
+  const satir = ['Yerin altına kaz, cevherleri topla.', 'Yüzeyde PAZAR\'da sat, ATÖLYE\'de makineni güçlendir.', 'Yakıtına dikkat et: biterse her şey gider!', 'En dipte efsanevi Altın Fes saklı...'];
+  satir.forEach((s, i) => A.yaz(s, W / 2, 92 + i * 15, { boy: 12, font: 'px', hiza: 'center' }));
+  A.yaz(A.dokunmatik ? '◀ ▶ sür · ▼ kaz · ▲ uç' : '← → sür · ↓ kaz · ↑ uç · E bina · X dinamit · C ışınlan', W / 2, 162, { boy: 11, font: 'px', hiza: 'center', renk: R.teal });
+  if (A.dugme(W / 2 - 70, 184, 140, 30, 'KAZMAYA BAŞLA') || A.tusYeni('Enter') || A.tusYeni('Space')) { durum = 'oyun'; A.ses('iyi'); }
+  if (kayit.rekor) A.yaz('Rekor derinlik: ' + kayit.rekor * 3 + ' m · Kasa: ' + kayit.para.toLocaleString('tr-TR') + ' ₺', W / 2, 232, { boy: 11, font: 'px', hiza: 'center', renk: R.dim });
+}
+</script>
+</body></html>
